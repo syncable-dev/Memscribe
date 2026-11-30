@@ -123,8 +123,17 @@ impl Redactor {
                 for opt in &mut d.considered_options {
                     opt.text = self.redact_text(&opt.text);
                 }
+                if let Some(stand) = &mut d.stand {
+                    stand.words = self.redact_text(&stand.words);
+                    if let Some(a) = stand.replying_to.take() {
+                        stand.replying_to = Some(self.redact_text(&a));
+                    }
+                }
             }
             PreparedNode::Episode(e) => {
+                if let Some(n) = e.narration.take() {
+                    e.narration = Some(self.redact_text(&n));
+                }
                 if let Some(old) = e.diff.old.take() {
                     e.diff.old = Some(self.redact_text(&old));
                 }
@@ -205,6 +214,7 @@ mod tests {
                     selectors: vec!["path:src/capability/**".to_string()],
                 }),
             }),
+            stand: None,
         });
 
         let r = Redactor::default();
@@ -230,5 +240,66 @@ mod tests {
             g.scope.expect("scope survives redaction").selectors,
             vec!["path:src/capability/**".to_string()]
         );
+    }
+
+    /// A human's governance record keeps their words and the proposal they
+    /// approved: both are free text and both are redacted.
+    #[test]
+    fn redact_node_redacts_the_human_stand() {
+        use crate::node::{DecisionOrigin, HumanStand, StandKind};
+        use time::OffsetDateTime;
+
+        let secret = "sk-abcdefghijklmnopqrstuvwx1234";
+        let mut node = PreparedNode::Decision(crate::node::DecisionRecord {
+            epitome: "yes".to_string(),
+            considered_options: Vec::new(),
+            is_ban: false,
+            superseded_by: None,
+            confirmation: None,
+            source_span: 3..4,
+            fact_status: crate::node::FactStatus::Observed,
+            timestamp: OffsetDateTime::UNIX_EPOCH,
+            decided_by: None,
+            origin: DecisionOrigin::Conversation,
+            repo_identity: None,
+            adr_key: None,
+            governance: None,
+            stand: Some(HumanStand {
+                kind: StandKind::Approval,
+                words: format!("yes, the key is OPENAI_API_KEY={secret}"),
+                replying_to: Some(format!("I will set OPENAI_API_KEY={secret} in the env")),
+            }),
+        });
+
+        Redactor::default().redact_node(&mut node);
+
+        let PreparedNode::Decision(d) = node else {
+            unreachable!()
+        };
+        let stand = d.stand.expect("the stand survives redaction");
+        assert_eq!(stand.kind, StandKind::Approval);
+        assert!(!stand.words.contains(secret));
+        assert!(!stand
+            .replying_to
+            .expect("replying_to kept")
+            .contains(secret));
+    }
+
+    /// What the agent said when it made an edit is free text: redacted.
+    #[test]
+    fn redact_node_redacts_the_edit_narration() {
+        let secret = "sk-abcdefghijklmnopqrstuvwx1234";
+        let mut node = PreparedNode::Episode(crate::node::CodeEpisode {
+            path: "env.rs".into(),
+            diff: crate::model::Diff::for_path("env.rs"),
+            git: None,
+            episode_id: "ep-1".into(),
+            narration: Some(format!("Setting OPENAI_API_KEY={secret} in the env file.")),
+        });
+        Redactor::default().redact_node(&mut node);
+        let PreparedNode::Episode(e) = node else {
+            unreachable!()
+        };
+        assert!(!e.narration.expect("narration kept").contains(secret));
     }
 }

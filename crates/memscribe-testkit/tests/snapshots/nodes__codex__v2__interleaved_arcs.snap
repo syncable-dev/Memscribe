@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T18:00:06.1Z"
+    "timestamp": "2026-06-22T18:00:06.1Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use argon2 for password hashing. Update the auth module and the shared crypto helper accordingly."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "e5f60718293a4b5c6d7e8f900102030405060708",
       "branch": "feat/auth-overhaul"
     },
-    "episode_id": "a4e4c0d70baa57d560d4fba5bd2236984971124d4a6a514239407c2872643ba7"
+    "episode_id": "a4e4c0d70baa57d560d4fba5bd2236984971124d4a6a514239407c2872643ba7",
+    "narration": "Switching the hasher to argon2 in the auth module and the shared crypto helper."
   },
   {
     "node": "episode",
@@ -85,7 +90,8 @@ expression: nodes
       "sha": "e5f60718293a4b5c6d7e8f900102030405060708",
       "branch": "feat/auth-overhaul"
     },
-    "episode_id": "a42ee0d09ada744881547a8143cc30337a86f5dc1c5ee34de287a237dda53ed3"
+    "episode_id": "a42ee0d09ada744881547a8143cc30337a86f5dc1c5ee34de287a237dda53ed3",
+    "narration": "Switching the hasher to argon2 in the auth module and the shared crypto helper."
   },
   {
     "node": "conversation",
@@ -136,7 +142,12 @@ expression: nodes
       "end": 9
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T18:00:40.2Z"
+    "timestamp": "2026-06-22T18:00:40.2Z",
+    "stand": {
+      "kind": "request",
+      "words": "Now let's switch to a 30-minute session TTL. Update the session manager and bump the shared default in the crypto helper's config block.",
+      "replying_to": "argon2 is now wired into auth and the shared crypto helper."
+    }
   },
   {
     "node": "episode",
@@ -153,7 +164,8 @@ expression: nodes
       "sha": "e5f60718293a4b5c6d7e8f900102030405060708",
       "branch": "feat/auth-overhaul"
     },
-    "episode_id": "e7f5bf0a2286c1a6c3a9ef53a97af2941ea1698b7f1cabbf1f4c5c24e94d5bd2"
+    "episode_id": "e7f5bf0a2286c1a6c3a9ef53a97af2941ea1698b7f1cabbf1f4c5c24e94d5bd2",
+    "narration": "Setting the session TTL to 30 minutes in the session manager and the shared config default."
   },
   {
     "node": "episode",
@@ -170,7 +182,8 @@ expression: nodes
       "sha": "e5f60718293a4b5c6d7e8f900102030405060708",
       "branch": "feat/auth-overhaul"
     },
-    "episode_id": "8950849692cc4d27e72a42f4e2a82284766365a120a24be4adc958c6fc8a8cf6"
+    "episode_id": "8950849692cc4d27e72a42f4e2a82284766365a120a24be4adc958c6fc8a8cf6",
+    "narration": "Setting the session TTL to 30 minutes in the session manager and the shared config default."
   },
   {
     "node": "binding",

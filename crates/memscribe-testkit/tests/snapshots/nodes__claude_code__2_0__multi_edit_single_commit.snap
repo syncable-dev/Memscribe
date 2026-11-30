@@ -46,7 +46,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:00:00Z"
+    "timestamp": "2026-06-22T15:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's migrate to anyhow for error handling across the request, handler, and router modules."
+    }
   },
   {
     "node": "episode",
@@ -63,7 +67,8 @@ expression: nodes
       "sha": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
       "branch": "main"
     },
-    "episode_id": "31bfaed16633a3210f82532b4937a80934d43f836ea4ecab223a42f7a8738687"
+    "episode_id": "31bfaed16633a3210f82532b4937a80934d43f836ea4ecab223a42f7a8738687",
+    "narration": "I'll convert each module to anyhow::Result. Starting with request.rs."
   },
   {
     "node": "episode",
@@ -80,7 +85,8 @@ expression: nodes
       "sha": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
       "branch": "main"
     },
-    "episode_id": "c3ac123fcc0421301cd349c74ef3aa15601618c45e699f9af10353ed2d3441ef"
+    "episode_id": "c3ac123fcc0421301cd349c74ef3aa15601618c45e699f9af10353ed2d3441ef",
+    "narration": "Now handler.rs."
   },
   {
     "node": "episode",
@@ -97,7 +103,8 @@ expression: nodes
       "sha": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
       "branch": "main"
     },
-    "episode_id": "ebd98e0127df7899ea3298aa5e84efd3a23d93d9e774d55006f5a895ebde6458"
+    "episode_id": "ebd98e0127df7899ea3298aa5e84efd3a23d93d9e774d55006f5a895ebde6458",
+    "narration": "And finally router.rs."
   },
   {
     "node": "binding",

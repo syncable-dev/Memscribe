@@ -97,7 +97,12 @@ expression: nodes
       "end": 4
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T21:00:14Z"
+    "timestamp": "2026-06-22T21:00:14Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's adopt a tokio worker loop for the email queue in the worker module.",
+      "replying_to": "I'll extract the send loop into a dedicated worker module via a nested task thread."
+    }
   },
   {
     "node": "episode",
@@ -114,7 +119,23 @@ expression: nodes
       "sha": "18293a4b5c6d7e8f9001",
       "branch": "feat/worker-split"
     },
-    "episode_id": "326e79c6dbb11ebb44596637a9d2c13ba5975e1b749e99b5ae38f55e57195f00"
+    "episode_id": "326e79c6dbb11ebb44596637a9d2c13ba5975e1b749e99b5ae38f55e57195f00",
+    "narration": "Adding the worker module and spawning it from main."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:sess-otel-main-008:1",
+    "to": "episode:326e79c6dbb11ebb44596637a9d2c13ba5975e1b749e99b5ae38f55e57195f00",
+    "relation": "governs",
+    "prov": {
+      "used_session": "sess-otel-main-008",
+      "used_decision": null,
+      "was_generated_by_session": "sess-otel-main-008",
+      "t_use": "2026-06-22T21:00:06Z",
+      "t_gen": "2026-06-22T21:00:22Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

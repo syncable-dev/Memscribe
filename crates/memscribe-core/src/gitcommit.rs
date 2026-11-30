@@ -569,6 +569,7 @@ pub fn git_segmentation(commits: &[CommitInput]) -> Segmentation {
                     repo_identity: None,
                     adr_key: None,
                     governance: None,
+                    stand: None,
                 },
                 node_id: NodeId::new(format!("decision:{session}:{seq}")),
                 turn_seq: seq,
@@ -588,6 +589,7 @@ pub fn git_segmentation(commits: &[CommitInput]) -> Segmentation {
                         branch: None,
                     }),
                     episode_id: episode_id.clone(),
+                    narration: None,
                 },
                 node_id: NodeId::new(format!("episode:{episode_id}")),
                 seq: base_seq + 1 + j as u64,
@@ -599,6 +601,8 @@ pub fn git_segmentation(commits: &[CommitInput]) -> Segmentation {
 
     Segmentation {
         conversations: Vec::new(),
+        human_links: Vec::new(),
+        linked_sessions: Default::default(),
         decisions,
         episodes,
     }

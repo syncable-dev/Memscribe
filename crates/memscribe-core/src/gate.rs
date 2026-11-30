@@ -385,6 +385,14 @@ impl CommitmentGate {
         self.prose.clean(text)
     }
 
+    /// The human's own words in a turn, with no substance bar: harness blocks
+    /// and junk lines go, a short reply ("ok go") stays. `None` when nothing the
+    /// human typed is left. Used by the human-turn link, not the gate.
+    #[must_use]
+    pub fn human_words(&self, text: &str) -> Option<String> {
+        self.prose.clean_words(text)
+    }
+
     /// Whether `text` carries any gateable human prose.
     #[must_use]
     pub fn is_human_prose(&self, text: &str) -> bool {

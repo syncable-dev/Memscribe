@@ -101,7 +101,12 @@ expression: nodes
       "end": 5
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T20:00:40Z"
+    "timestamp": "2026-06-22T20:00:40Z",
+    "stand": {
+      "kind": "request",
+      "words": "Actually let's use Postgres with JSONB for the document store instead. Switch to Postgres and drop the MongoDB plan.",
+      "replying_to": "Understood. Applying the changes now."
+    }
   },
   {
     "node": "episode",
@@ -118,7 +123,23 @@ expression: nodes
       "sha": "0718293a4b5c6d7e8f90",
       "branch": "feat/persistence-pivot"
     },
-    "episode_id": "a13641aef33f872c9010f4a4a5cdb9c8859b8fd6828c81dca1305ccb43d3e06f"
+    "episode_id": "a13641aef33f872c9010f4a4a5cdb9c8859b8fd6828c81dca1305ccb43d3e06f",
+    "narration": "Switching the document store to Postgres with JSONB columns."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:sess-otel-rewind-007:1",
+    "to": "episode:a13641aef33f872c9010f4a4a5cdb9c8859b8fd6828c81dca1305ccb43d3e06f",
+    "relation": "governs",
+    "prov": {
+      "used_session": "sess-otel-rewind-007",
+      "used_decision": null,
+      "was_generated_by_session": "sess-otel-rewind-007",
+      "t_use": "2026-06-22T20:00:06Z",
+      "t_gen": "2026-06-22T20:00:53Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

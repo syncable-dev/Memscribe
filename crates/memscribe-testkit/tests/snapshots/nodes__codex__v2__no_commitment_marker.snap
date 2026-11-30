@@ -4,6 +4,24 @@ expression: nodes
 ---
 [
   {
+    "node": "decision",
+    "epitome": "Thanks, this looks great. Go ahead and tidy up that stray import while you're in there.",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 1,
+      "end": 2
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-06-22T22:00:05.4Z",
+    "stand": {
+      "kind": "request",
+      "words": "Thanks, this looks great. Go ahead and tidy up that stray import while you're in there."
+    }
+  },
+  {
     "node": "episode",
     "path": "src/handlers.rs",
     "diff": {
@@ -18,6 +36,22 @@ expression: nodes
       "sha": "293a4b5c6d7e8f90010203040506070809101112",
       "branch": "chore/tidy"
     },
-    "episode_id": "f3dfe5b52f955a01d9e2deb6513eab2cf73c6dc2dad58f9447a4fa30abea9b9a"
+    "episode_id": "f3dfe5b52f955a01d9e2deb6513eab2cf73c6dc2dad58f9447a4fa30abea9b9a",
+    "narration": "Sure, removing the unused import."
+  },
+  {
+    "node": "binding",
+    "from": "decision:01JZ8codexsess0009nomarker:1",
+    "to": "episode:f3dfe5b52f955a01d9e2deb6513eab2cf73c6dc2dad58f9447a4fa30abea9b9a",
+    "relation": "produced",
+    "prov": {
+      "used_session": "01JZ8codexsess0009nomarker",
+      "used_decision": "decision:01JZ8codexsess0009nomarker:1",
+      "was_generated_by_session": "01JZ8codexsess0009nomarker",
+      "t_use": "2026-06-22T22:00:05.4Z",
+      "t_gen": "2026-06-22T22:00:16.7Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   }
 ]

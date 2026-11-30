@@ -7,12 +7,13 @@
 //! every field is a verbatim span or a deterministic function of one.
 
 use crate::gate::{CommitmentGate, Tier};
-use crate::model::{content_id, CaptureEvent, EventKind};
+use crate::humanlink::{self, LinkEdit, LinkTurn};
+use crate::model::{content_id, CaptureEvent, EventKind, Part, SourceLocation};
 use crate::node::{
     CodeEpisode, CommitmentMarker, ConversationSpan, DecisionOrigin, DecisionRecord, FactStatus,
     MarkerCategory, NodeId, Opt,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use time::OffsetDateTime;
 
 /// A candidate decision seeded from a gated turn, with the metadata the binder
@@ -55,6 +56,46 @@ pub struct Segmentation {
     pub decisions: Vec<DecisionCandidate>,
     /// Code edit episodes.
     pub episodes: Vec<EpisodeRecord>,
+    /// For each episode, the human turn that governs it and its context set
+    /// ([`crate::humanlink`]). Empty for a segmentation built without a turn
+    /// stream (git mining, hand-built tests).
+    pub human_links: Vec<HumanLink>,
+    /// The sessions the human-turn link ran over. In these sessions the
+    /// decision binder links episodes to the agent's decisions only; the
+    /// human's side comes from [`Self::human_links`].
+    pub linked_sessions: BTreeSet<String>,
+}
+
+/// A human turn an episode is linked to, and the node the link points at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkedTurn {
+    /// `decision:<session>:<seq>` when the turn seeded a human decision,
+    /// otherwise `conversation:<session>:<seq>` (the turn is elevated to a
+    /// [`ConversationSpan`] if the gate did not elevate it).
+    pub node_id: NodeId,
+    /// Whether `node_id` names a decision.
+    pub is_decision: bool,
+    /// The turn's event seq.
+    pub seq: u64,
+    /// The turn's timestamp.
+    pub timestamp: OffsetDateTime,
+}
+
+/// The human side of one episode's provenance.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HumanLink {
+    /// The episode node.
+    pub episode: NodeId,
+    /// The episode's session.
+    pub session_id: String,
+    /// The episode's timestamp.
+    pub episode_timestamp: OffsetDateTime,
+    /// The human turn the change was made under.
+    pub governing: LinkedTurn,
+    /// The other turns of the context set (the governing epoch's last kept
+    /// turns), oldest first, always named by their conversation span. Never
+    /// contains `governing`.
+    pub context: Vec<LinkedTurn>,
 }
 
 /// The segmenter stage.
@@ -105,9 +146,49 @@ impl Segmenter for DefaultSegmenter {
         // decision can be stamped with `superseded_by` deterministically.
         let supersedes = resolve_supersede_markers(events);
 
+        // The turn stream the human-turn link reads (crate::humanlink), with
+        // each turn's source location for the span it may elevate.
+        let mut link_turns: Vec<LinkTurn> = Vec::new();
+        let mut link_provenance: Vec<SourceLocation> = Vec::new();
+        let mut last_agent: HashMap<String, String> = HashMap::new();
+        // What the agent said last in each session, until the human speaks:
+        // an edit keeps it as its narration.
+        let mut narration: HashMap<String, String> = HashMap::new();
+
         for ev in events {
             match &ev.kind {
-                EventKind::UserTurn { text, .. } => {
+                EventKind::UserTurn { text, parts } => {
+                    collect_human_turn(
+                        ev,
+                        text,
+                        parts,
+                        gate,
+                        supersedes.contains_key(&(ev.session_id.clone(), ev.seq)),
+                        &last_agent,
+                        &mut link_turns,
+                        &mut link_provenance,
+                    );
+                    if link_turns.last().is_some_and(|t| {
+                        t.seq == ev.seq
+                            && t.session_id == ev.session_id
+                            && t.speaker == humanlink::Speaker::Human
+                            && t.starts_message
+                    }) {
+                        narration.remove(&ev.session_id);
+                    }
+                    // What the human answered through the tool's question dialog
+                    // (`Part::Answer`) is not in the turn text, so it is seeded
+                    // here, from the structure, before the lexical gate looks at
+                    // `text`. A turn yields at most one Conversation: if this turn
+                    // also carries gated prose, it joins the same span below.
+                    let (answer_span, answer_decisions) = seed_answers(
+                        ev,
+                        parts,
+                        gate,
+                        sessions_with_edits.contains(&ev.session_id),
+                        supersedes.get(&(ev.session_id.clone(), ev.seq)),
+                        &mut seg,
+                    );
                     // Turn-source hygiene: gate only the human-prose PROJECTION of
                     // the turn, so pasted tool plumbing, injected system/skill
                     // text, log lines, and code dumps never elevate to a node. The
@@ -123,14 +204,26 @@ impl Segmenter for DefaultSegmenter {
                         continue; // retained verbatim at the event layer; no node
                     }
                     let turn_range = ev.seq..ev.seq + 1;
-                    seg.conversations.push(ConversationSpan {
-                        session_id: ev.session_id.clone(),
-                        turn_range: turn_range.clone(),
-                        text: prose.clone(),
-                        markers: markers.clone(),
-                        fact_status: FactStatus::Observed,
-                        provenance: vec![ev.provenance.clone()],
-                    });
+                    match answer_span {
+                        Some(i) => {
+                            let span = &mut seg.conversations[i];
+                            let shift = span.text.len() + 1;
+                            span.text.push('\n');
+                            span.text.push_str(&prose);
+                            span.markers.extend(markers.iter().cloned().map(|mut m| {
+                                m.offset += shift;
+                                m
+                            }));
+                        }
+                        None => seg.conversations.push(ConversationSpan {
+                            session_id: ev.session_id.clone(),
+                            turn_range: turn_range.clone(),
+                            text: prose.clone(),
+                            markers: markers.clone(),
+                            fact_status: FactStatus::Observed,
+                            provenance: vec![ev.provenance.clone()],
+                        }),
+                    }
 
                     // Seed a candidate Decision, SCORED not gated: every committal
                     // turn that anchors on a committal clause is scored (gate tier +
@@ -200,9 +293,10 @@ impl Segmenter for DefaultSegmenter {
                         repo_identity: None,
                         adr_key: None,
                         governance: None,
+                        stand: None,
                     };
                     seg.decisions.push(DecisionCandidate {
-                        node_id: NodeId::new(format!("decision:{}:{}", ev.session_id, ev.seq)),
+                        node_id: decision_node_id(&ev.session_id, ev.seq, answer_decisions),
                         record,
                         turn_seq: ev.seq,
                         timestamp: ev.timestamp,
@@ -210,6 +304,17 @@ impl Segmenter for DefaultSegmenter {
                     });
                 }
                 EventKind::AssistantTurn { text, model, .. } => {
+                    if let Some(t) =
+                        humanlink::agent_turn(&ev.session_id, ev.seq, ev.timestamp, text)
+                    {
+                        last_agent.insert(ev.session_id.clone(), t.text.clone());
+                        narration.insert(
+                            ev.session_id.clone(),
+                            humanlink::capped(&t.text, NARRATION_CHARS),
+                        );
+                        link_turns.push(t);
+                        link_provenance.push(ev.provenance.clone());
+                    }
                     // AI-authored decisions (Q2 "by whom"): the assistant's committal
                     // statements ("switch to X", "use Y") ARE real decisions — capture
                     // them but attribute them to the model via `decided_by`, so the UI
@@ -261,6 +366,7 @@ impl Segmenter for DefaultSegmenter {
                         repo_identity: None,
                         adr_key: None,
                         governance: None,
+                        stand: None,
                     };
                     seg.decisions.push(DecisionCandidate {
                         node_id: NodeId::new(format!("decision:{}:{}", ev.session_id, ev.seq)),
@@ -287,6 +393,7 @@ impl Segmenter for DefaultSegmenter {
                             diff: diff.clone(),
                             git,
                             episode_id: episode_id.clone(),
+                            narration: narration.get(&ev.session_id).cloned(),
                         },
                         node_id: NodeId::new(format!("episode:{}", episode_id)),
                         seq: ev.seq,
@@ -298,8 +405,409 @@ impl Segmenter for DefaultSegmenter {
             }
         }
 
+        link_human_turns(&mut seg, &link_turns, &link_provenance);
         seg
     }
+}
+
+/// Add a user turn to the link's turn stream: as a human turn when it carries
+/// the human's words or dialog answers (and was not rewound away), otherwise
+/// as a harness turn that only counts toward the session's vocabulary.
+#[allow(clippy::too_many_arguments)]
+fn collect_human_turn(
+    ev: &CaptureEvent,
+    text: &str,
+    parts: &[Part],
+    gate: &CommitmentGate,
+    superseded: bool,
+    last_agent: &HashMap<String, String>,
+    link_turns: &mut Vec<LinkTurn>,
+    link_provenance: &mut Vec<SourceLocation>,
+) {
+    let answers: Vec<(String, Vec<String>, Vec<String>)> = parts
+        .iter()
+        .filter_map(|p| match p {
+            Part::Answer {
+                question,
+                options,
+                answers,
+            } => Some((question.clone(), options.clone(), answers.clone())),
+            _ => None,
+        })
+        .collect();
+    let human = if superseded {
+        None
+    } else {
+        humanlink::human_turn(
+            &ev.session_id,
+            ev.seq,
+            ev.timestamp,
+            text,
+            gate.human_words(text),
+            &answers,
+            last_agent.get(&ev.session_id).map(String::as_str),
+        )
+    };
+    let turn =
+        human.or_else(|| humanlink::harness_turn(&ev.session_id, ev.seq, ev.timestamp, text));
+    if let Some(t) = turn {
+        link_turns.push(t);
+        link_provenance.push(ev.provenance.clone());
+    }
+}
+
+/// Characters of the agent's message an edit keeps as its narration (the start).
+const NARRATION_CHARS: usize = 1500;
+
+/// Characters of the human's words a governance record that seeds its own
+/// decision uses as the epitome (the full words live in the stand).
+const STAND_EPITOME_CHARS: usize = 1000;
+
+/// Run the human-turn link over the segmentation's episodes and record, per
+/// episode, the governing turn and its context set.
+///
+/// Every governing turn is the human's governance record: a decision
+/// attributed to the human (`decided_by: None`), [`FactStatus::Observed`],
+/// carrying the [`crate::node::HumanStand`] (kind, words, what it approved).
+/// A turn that already seeded a human decision keeps that decision and its
+/// epitome (so its identity downstream does not change) and gains the stand;
+/// any other governing turn seeds one from its words. Whether the human
+/// decided *how* the change was made is not judged here: the record says what
+/// the human asked, approved, answered or ruled, and which changes followed.
+///
+/// A context turn is elevated to a [`ConversationSpan`] (no markers: it is
+/// there because the change was made under it, not because a marker fired).
+fn link_human_turns(seg: &mut Segmentation, turns: &[LinkTurn], provenance: &[SourceLocation]) {
+    seg.linked_sessions
+        .extend(turns.iter().map(|t| t.session_id.clone()));
+    let edits: Vec<LinkEdit<'_>> = seg
+        .episodes
+        .iter()
+        .map(|e| LinkEdit {
+            session_id: &e.session_id,
+            seq: e.seq,
+            diff: &e.episode.diff,
+        })
+        .collect();
+    let links = humanlink::link(turns, &edits);
+    drop(edits);
+
+    let mut governing: Vec<usize> = links.iter().map(|l| l.governing).collect();
+    governing.sort_unstable();
+    governing.dedup();
+    for i in governing {
+        seed_stand(seg, &turns[i]);
+    }
+
+    let human_decisions: HashSet<(String, u64)> = seg
+        .decisions
+        .iter()
+        .filter(|d| {
+            d.record.decided_by.is_none() && d.record.origin == DecisionOrigin::Conversation
+        })
+        .map(|d| (d.session_id.clone(), d.turn_seq))
+        .collect();
+    let mut spans: HashSet<(String, u64)> = seg
+        .conversations
+        .iter()
+        .map(|c| (c.session_id.clone(), c.turn_range.start))
+        .collect();
+
+    // The governing turn is named by its decision when it seeded one, so the
+    // decision's arc reaches the change. A context turn is always named by its
+    // conversation span: it is background to the change, and a consumer must
+    // not read it as the decision the change carried out.
+    let mut target = |i: usize, as_decision: bool, seg: &mut Segmentation| -> LinkedTurn {
+        let t = &turns[i];
+        let key = (t.session_id.clone(), t.seq);
+        if as_decision && human_decisions.contains(&key) {
+            return LinkedTurn {
+                node_id: NodeId::new(format!("decision:{}:{}", t.session_id, t.seq)),
+                is_decision: true,
+                seq: t.seq,
+                timestamp: t.timestamp,
+            };
+        }
+        if spans.insert(key) {
+            seg.conversations.push(ConversationSpan {
+                session_id: t.session_id.clone(),
+                turn_range: t.seq..t.seq + 1,
+                text: t.text.clone(),
+                markers: Vec::new(),
+                fact_status: FactStatus::Observed,
+                provenance: vec![provenance[i].clone()],
+            });
+        }
+        LinkedTurn {
+            node_id: NodeId::new(format!("conversation:{}:{}", t.session_id, t.seq)),
+            is_decision: false,
+            seq: t.seq,
+            timestamp: t.timestamp,
+        }
+    };
+
+    for l in links {
+        let governing = target(l.governing, true, seg);
+        let context: Vec<LinkedTurn> = l
+            .context
+            .iter()
+            .filter(|&&i| i != l.governing)
+            .map(|&i| target(i, false, seg))
+            .collect();
+        let ep = &seg.episodes[l.edit];
+        seg.human_links.push(HumanLink {
+            episode: ep.node_id.clone(),
+            session_id: ep.session_id.clone(),
+            episode_timestamp: ep.timestamp,
+            governing,
+            context,
+        });
+    }
+}
+
+/// Make a governing turn the human's governance record (see
+/// [`link_human_turns`]).
+fn seed_stand(seg: &mut Segmentation, t: &LinkTurn) {
+    let Some(stand) = t.stand.clone() else {
+        return;
+    };
+    let mut found = false;
+    for d in seg.decisions.iter_mut().filter(|d| {
+        d.session_id == t.session_id
+            && d.turn_seq == t.seq
+            && d.record.decided_by.is_none()
+            && d.record.origin == DecisionOrigin::Conversation
+    }) {
+        d.record.stand = Some(stand.clone());
+        d.record.fact_status = FactStatus::Observed;
+        found = true;
+    }
+    if found {
+        return;
+    }
+    let epitome = humanlink::capped(&stand.words, STAND_EPITOME_CHARS);
+    if epitome.is_empty() {
+        return;
+    }
+    let is_ban = crate::polarity::analyze_polarity(&stand.words).is_ban;
+    seg.decisions.push(DecisionCandidate {
+        node_id: NodeId::new(format!("decision:{}:{}", t.session_id, t.seq)),
+        record: DecisionRecord {
+            epitome,
+            considered_options: Vec::new(),
+            is_ban,
+            superseded_by: None,
+            confirmation: None,
+            source_span: t.seq..t.seq + 1,
+            fact_status: FactStatus::Observed,
+            timestamp: t.timestamp,
+            decided_by: None,
+            origin: DecisionOrigin::Conversation,
+            repo_identity: None,
+            adr_key: None,
+            governance: None,
+            stand: Some(stand),
+        },
+        turn_seq: t.seq,
+        timestamp: t.timestamp,
+        session_id: t.session_id.clone(),
+    });
+}
+
+/// The separator between a question and what the human answered, in the
+/// conversation text and the epitome built from a [`Part::Answer`].
+const ANSWER_ARROW: &str = " \u{2192} ";
+
+/// The rule id of the marker a structured answer carries. Not a lexical rule:
+/// it fires on the shape of the record (the agent asked, the human answered).
+pub const ANSWER_RULE_ID: &str = "confirmation.question_answer";
+
+/// Seed the nodes for the structured answers in a user turn ([`Part::Answer`]).
+///
+/// Every answered question joins one [`ConversationSpan`] for the turn, as
+/// `question → answer`, with a [`MarkerCategory::Confirmation`] marker on the
+/// answer. Decisions:
+///
+/// - **The agent offered alternatives.** A choice between alternatives, made by
+///   the human, is a decision by construction — no lexical marker is needed and
+///   none is consulted. It is recorded as question + options + what was chosen,
+///   [`FactStatus::Observed`], attributed to the human (`decided_by: None`).
+///   An answer the human typed instead of picking counts the same way: they
+///   answered a question that put alternatives to them.
+/// - **A free-form question** (no options recorded). The answer is ordinary
+///   human prose and goes through the same scored lexical gate as any turn.
+///
+/// Whether a recorded choice *shapes code* is not decided here; that is the
+/// consumer's judgement. Returns the index of the conversation span it pushed
+/// and how many decisions it seeded.
+fn seed_answers(
+    ev: &CaptureEvent,
+    parts: &[Part],
+    gate: &CommitmentGate,
+    session_has_edit: bool,
+    superseded_by: Option<&NodeId>,
+    seg: &mut Segmentation,
+) -> (Option<usize>, usize) {
+    let mut text = String::new();
+    let mut markers: Vec<CommitmentMarker> = Vec::new();
+    let mut seeded_count = 0usize;
+    for part in parts {
+        let Part::Answer {
+            question,
+            options,
+            answers,
+        } = part
+        else {
+            continue;
+        };
+        let question = question.trim();
+        let answers: Vec<&str> = answers
+            .iter()
+            .map(|a| a.trim())
+            .filter(|a| !a.is_empty())
+            .collect();
+        if question.is_empty() || answers.is_empty() {
+            continue;
+        }
+        let answer_text = answers.join("; ");
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        text.push_str(question);
+        text.push_str(ANSWER_ARROW);
+        let offset = text.len();
+        text.push_str(&answer_text);
+        markers.push(CommitmentMarker {
+            rule_id: ANSWER_RULE_ID.to_string(),
+            category: MarkerCategory::Confirmation,
+            matched_text: answer_text.clone(),
+            offset,
+        });
+
+        let options: Vec<&str> = options
+            .iter()
+            .map(|o| o.trim())
+            .filter(|o| !o.is_empty())
+            .collect();
+        let seeded = if options.is_empty() {
+            typed_answer_decision(&answer_text, gate, session_has_edit)
+        } else {
+            Some((
+                one_line(&answer_text),
+                crate::polarity::analyze_polarity(&answer_text).is_ban,
+                FactStatus::Observed,
+            ))
+        };
+        let Some((answer_epitome, is_ban, fact_status)) = seeded else {
+            continue;
+        };
+        let record = DecisionRecord {
+            epitome: format!(
+                "{}{ANSWER_ARROW}{answer_epitome}",
+                question_for_epitome(question)
+            ),
+            considered_options: options
+                .iter()
+                .map(|o| Opt {
+                    text: (*o).to_string(),
+                    chosen: answers.contains(o),
+                })
+                .collect(),
+            is_ban,
+            superseded_by: superseded_by.cloned(),
+            confirmation: None,
+            source_span: ev.seq..ev.seq + 1,
+            fact_status,
+            timestamp: ev.timestamp,
+            decided_by: None,
+            origin: DecisionOrigin::Conversation,
+            repo_identity: None,
+            adr_key: None,
+            governance: None,
+            stand: None,
+        };
+        seg.decisions.push(DecisionCandidate {
+            node_id: decision_node_id(&ev.session_id, ev.seq, seeded_count),
+            record,
+            turn_seq: ev.seq,
+            timestamp: ev.timestamp,
+            session_id: ev.session_id.clone(),
+        });
+        seeded_count += 1;
+    }
+    if markers.is_empty() {
+        return (None, seeded_count);
+    }
+    seg.conversations.push(ConversationSpan {
+        session_id: ev.session_id.clone(),
+        turn_range: ev.seq..ev.seq + 1,
+        text,
+        markers,
+        fact_status: FactStatus::Observed,
+        provenance: vec![ev.provenance.clone()],
+    });
+    (Some(seg.conversations.len() - 1), seeded_count)
+}
+
+/// The node id of the `nth` decision seeded from one turn.
+///
+/// The first is `decision:<session>:<seq>` — the id every turn-seeded decision
+/// has always had, and the key a consumer resolves a binding's `from` by. A turn
+/// seeds one decision in every stream the adapters produce (each answered
+/// question is its own turn). Should a turn ever carry more, the later ones get
+/// a `:a<n>` suffix so ids stay unique.
+fn decision_node_id(session_id: &str, seq: u64, nth: usize) -> NodeId {
+    if nth == 0 {
+        NodeId::new(format!("decision:{session_id}:{seq}"))
+    } else {
+        NodeId::new(format!("decision:{session_id}:{seq}:a{nth}"))
+    }
+}
+
+/// A typed answer to a free-form question, through the same scored gate as any
+/// human turn: `(epitome, is_ban, tier)`, or `None` when it carries no
+/// commitment. The unbound-pronoun reject is not applied — the question the
+/// epitome is prefixed with is the antecedent.
+fn typed_answer_decision(
+    answer: &str,
+    gate: &CommitmentGate,
+    session_has_edit: bool,
+) -> Option<(String, bool, FactStatus)> {
+    let prose = gate.human_prose(answer)?;
+    let markers = gate.evaluate(&prose);
+    if markers.is_empty() {
+        return None;
+    }
+    let offset = best_committal_offset(&prose, &markers, gate)?;
+    let epitome = epitome_with_antecedent(&prose, offset);
+    let is_ban = crate::polarity::analyze_polarity(&epitome).is_ban;
+    let score = score_decision_candidacy(&epitome, &markers, gate, is_ban, session_has_edit);
+    let fact_status = tier_for(score)?;
+    Some((one_line(&epitome), is_ban, fact_status))
+}
+
+/// `s` on one line: runs of whitespace (newlines included) become one space.
+fn one_line(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The question as it enters an epitome: whole when it fits
+/// [`MAX_EPITOME_CHARS`], otherwise its last sentence (where the question
+/// itself is; the lead-in before it is context), cut at the cap if even that is
+/// longer. Deterministic.
+fn question_for_epitome(question: &str) -> String {
+    let whole = one_line(question);
+    if whole.chars().count() <= MAX_EPITOME_CHARS {
+        return whole;
+    }
+    let last = one_line(&epitome_of(question, question.len().saturating_sub(1)));
+    let last = if last.is_empty() { whole } else { last };
+    if last.chars().count() <= MAX_EPITOME_CHARS {
+        return last;
+    }
+    let mut cut: String = last.chars().take(MAX_EPITOME_CHARS).collect();
+    cut.push('\u{2026}');
+    cut
 }
 
 /// Resolve every `(session_id, turn_seq)` that is rewound away or compacted out
@@ -1286,6 +1794,252 @@ mod tests {
         )
     }
 
+    fn assistant(seq: u64, event_id: &str, text: &str) -> CaptureEvent {
+        ev(
+            seq,
+            event_id,
+            EventKind::AssistantTurn {
+                text: text.to_string(),
+                thinking: None,
+                model: Some("m".to_string()),
+                usage: None,
+                parts: vec![],
+            },
+        )
+    }
+
+    #[test]
+    fn the_humans_request_produces_the_edit_not_the_agents_sentence() {
+        // The old binder linked the edit to the newest decision of anyone: the
+        // agent's "we should use an LRU policy". The human side now comes from
+        // the human-turn link; the agent's decision keeps its own link.
+        let events = vec![
+            user(1, "u1", "Let's add an eviction step to the cache."),
+            assistant(2, "a2", "We should use an LRU policy for eviction."),
+            edit(3, "cache.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert_eq!(seg.human_links.len(), 1);
+        assert_eq!(seg.human_links[0].governing.seq, 1);
+        let edges = DefaultBinder.bind(&seg);
+        let produced: Vec<&str> = edges
+            .iter()
+            .filter(|e| e.relation == crate::node::Relation::Produced)
+            .map(|e| e.from.as_str())
+            .collect();
+        assert!(produced.contains(&"decision:s1:1"), "{produced:?}");
+        assert!(produced.contains(&"decision:s1:2"), "{produced:?}");
+    }
+
+    #[test]
+    fn a_short_go_ahead_becomes_the_humans_approval_record() {
+        // "ok go" passes no marker gate. It governs the edit, so it is the
+        // human's governance record: an approval, carrying what it approved.
+        let events = vec![
+            assistant(1, "a1", "Shall I drop the legacy importer?"),
+            user(2, "u2", "ok go"),
+            assistant(3, "a3", "Dropping it."),
+            edit(4, "importer.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let d = seg
+            .decisions
+            .iter()
+            .find(|d| d.turn_seq == 2)
+            .expect("the go-ahead is a decision");
+        assert_eq!(d.node_id.as_str(), "decision:s1:2");
+        assert_eq!(d.record.epitome, "ok go");
+        assert_eq!(d.record.decided_by, None);
+        assert_eq!(d.record.fact_status, FactStatus::Observed);
+        let stand = d.record.stand.as_ref().expect("a stand");
+        assert_eq!(stand.kind, crate::node::StandKind::Approval);
+        assert_eq!(stand.words, "ok go");
+        assert_eq!(
+            stand.replying_to.as_deref(),
+            Some("Shall I drop the legacy importer?")
+        );
+        let edges = DefaultBinder.bind(&seg);
+        let human = edges
+            .iter()
+            .find(|e| e.from.as_str() == "decision:s1:2")
+            .expect("the edit links to the approval");
+        assert_eq!(human.relation, crate::node::Relation::Produced);
+        assert_eq!(
+            human.prov.used_decision.as_ref().map(NodeId::as_str),
+            Some("decision:s1:2")
+        );
+        assert!(human.prov.t_use <= human.prov.t_gen);
+    }
+
+    #[test]
+    fn a_marker_decision_that_governs_keeps_its_epitome_and_gains_the_stand() {
+        // The turn seeded a decision through the marker gate. It stays that
+        // decision (same epitome, so the same identity downstream); the stand
+        // adds the human's full words and the kind.
+        let events = vec![
+            user(1, "u1", "Let's add an eviction step to the cache."),
+            assistant(2, "a2", "Adding it."),
+            edit(3, "cache.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let human: Vec<_> = seg
+            .decisions
+            .iter()
+            .filter(|d| d.turn_seq == 1 && d.record.decided_by.is_none())
+            .collect();
+        assert_eq!(human.len(), 1, "one decision per turn");
+        let d = human[0];
+        assert_eq!(d.record.epitome, "Let's add an eviction step to the cache.");
+        assert_eq!(d.record.fact_status, FactStatus::Observed);
+        let stand = d.record.stand.as_ref().expect("a stand");
+        assert_eq!(stand.kind, crate::node::StandKind::Request);
+        assert_eq!(stand.words, "Let's add an eviction step to the cache.");
+        assert_eq!(stand.replying_to, None, "no agent message came before");
+    }
+
+    #[test]
+    fn a_request_keeps_the_agent_message_it_replied_to() {
+        let events = vec![
+            assistant(
+                1,
+                "a1",
+                "Two ways out: retry the upload, or raise the timeout.",
+            ),
+            user(2, "u2", "raise the timeout on the upload"),
+            assistant(3, "a3", "Raising it."),
+            edit(4, "upload.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let stand = seg
+            .decisions
+            .iter()
+            .find(|d| d.turn_seq == 2)
+            .and_then(|d| d.record.stand.as_ref())
+            .expect("the request is the human's record");
+        assert_eq!(stand.kind, crate::node::StandKind::Request);
+        assert_eq!(
+            stand.replying_to.as_deref(),
+            Some("Two ways out: retry the upload, or raise the timeout.")
+        );
+    }
+
+    #[test]
+    fn an_edit_keeps_what_the_agent_said_when_it_made_it() {
+        let events = vec![
+            user(1, "u1", "the upload times out on big files, can you look"),
+            assistant(2, "a2", "Raising the upload timeout to 60 seconds."),
+            edit(3, "upload.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert_eq!(
+            seg.episodes[0].episode.narration.as_deref(),
+            Some("Raising the upload timeout to 60 seconds.")
+        );
+
+        // A message of the human's between the agent's words and the edit:
+        // those words were not said for this edit.
+        let events = vec![
+            user(1, "u1", "the upload times out on big files, can you look"),
+            assistant(2, "a2", "Raising the upload timeout to 60 seconds."),
+            user(3, "u3", "also log the file size"),
+            edit(4, "upload.rs"),
+        ];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert_eq!(seg.episodes[0].episode.narration, None);
+    }
+
+    #[test]
+    fn a_plain_request_with_no_marker_becomes_the_humans_record() {
+        let events = vec![
+            user(1, "u1", "the upload times out on big files, can you look"),
+            assistant(2, "a2", "Raising the timeout."),
+            edit(3, "upload.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let d = seg
+            .decisions
+            .iter()
+            .find(|d| d.turn_seq == 1)
+            .expect("the request is a decision");
+        let stand = d.record.stand.as_ref().expect("a stand");
+        assert_eq!(stand.kind, crate::node::StandKind::Request);
+        assert_eq!(d.record.epitome, stand.words);
+        assert_eq!(d.record.fact_status, FactStatus::Observed);
+    }
+
+    #[test]
+    fn a_standing_rule_is_labelled_a_rule() {
+        let events = vec![
+            user(1, "u1", "From now on never use unwrap in the parser."),
+            assistant(2, "a2", "Replacing the unwraps."),
+            edit(3, "parser.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let d = seg
+            .decisions
+            .iter()
+            .find(|d| d.turn_seq == 1 && d.record.decided_by.is_none())
+            .expect("the rule is a decision");
+        assert_eq!(
+            d.record.stand.as_ref().map(|s| s.kind),
+            Some(crate::node::StandKind::Rule)
+        );
+    }
+
+    #[test]
+    fn a_turn_that_governs_no_change_carries_no_stand() {
+        // The stand is set by the link only: a human decision no change was
+        // made under stays an ordinary (gated) decision.
+        let events = vec![
+            user(1, "u1", "We must use prepared statements everywhere."),
+            assistant(2, "a2", "Noted."),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert!(seg.decisions.iter().all(|d| d.record.stand.is_none()));
+    }
+
+    #[test]
+    fn a_dialog_answer_that_governs_is_labelled_an_answer() {
+        let events = vec![
+            assistant(1, "a1", "Which store should the cache use?"),
+            ev(
+                2,
+                "u2",
+                EventKind::UserTurn {
+                    text: String::new(),
+                    parts: vec![crate::model::Part::Answer {
+                        question: "Which store should the cache use?".to_string(),
+                        options: vec!["Redis".to_string(), "In-process LRU".to_string()],
+                        answers: vec!["In-process LRU".to_string()],
+                    }],
+                },
+            ),
+            assistant(3, "a3", "Using an in-process LRU."),
+            edit(4, "cache.rs"),
+        ];
+        let gate = CommitmentGate::default_table();
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let human: Vec<_> = seg
+            .decisions
+            .iter()
+            .filter(|d| d.turn_seq == 2 && d.record.decided_by.is_none())
+            .collect();
+        assert!(!human.is_empty(), "the answer is a decision");
+        for d in human {
+            let stand = d.record.stand.as_ref().expect("a stand");
+            assert_eq!(stand.kind, crate::node::StandKind::Answer);
+            assert!(stand.words.contains("In-process LRU"), "{}", stand.words);
+        }
+    }
+
     #[test]
     fn rewind_supersedes_decisions_in_rewound_region_and_binds_only_to_survivor() {
         // Decision A at turn 1; rewind back to turn 1 happens at turn 3 (so turn 2
@@ -1333,9 +2087,20 @@ mod tests {
         );
 
         // The edit binds to the most-recent NON-superseded decision (B), never A2.
+        // Turn 1 is still in force, so it is in the human context set.
         let edges = DefaultBinder.bind(&seg);
-        assert_eq!(edges.len(), 1);
-        assert_eq!(edges[0].from, NodeId::new("decision:s1:5"));
+        let produced: Vec<_> = edges
+            .iter()
+            .filter(|e| e.relation == crate::node::Relation::Produced)
+            .collect();
+        assert_eq!(produced.len(), 1);
+        assert_eq!(produced[0].from, NodeId::new("decision:s1:5"));
+        assert!(edges.iter().all(|e| e.from != NodeId::new("decision:s1:2")
+            && e.from != NodeId::new("conversation:s1:2")));
+        assert!(edges
+            .iter()
+            .any(|e| e.from == NodeId::new("conversation:s1:1")
+                && e.relation == crate::node::Relation::Governs));
     }
 
     #[test]
@@ -1452,6 +2217,277 @@ mod tests {
         assert!(
             best_committal_offset(prose, &markers, &gate).is_none(),
             "a bare question must not seed a decision"
+        );
+    }
+
+    // --- structured answers (Part::Answer) -----------------------------------
+
+    fn answered(seq: u64, text: &str, parts: Vec<Part>) -> CaptureEvent {
+        ev(
+            seq,
+            &format!("ans-{seq}"),
+            EventKind::UserTurn {
+                text: text.to_string(),
+                parts,
+            },
+        )
+    }
+
+    fn answer(question: &str, options: &[&str], answers: &[&str]) -> Part {
+        Part::Answer {
+            question: question.to_string(),
+            options: options.iter().map(|s| (*s).to_string()).collect(),
+            answers: answers.iter().map(|s| (*s).to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn a_pick_among_offered_options_is_a_human_decision_with_its_options() {
+        // No lexical marker anywhere in "CTRL_BREAK (Recommended)": the decision
+        // comes from the shape of the record, not from the words.
+        let gate = CommitmentGate::default_table();
+        let events = vec![
+            answered(
+                4,
+                "",
+                vec![answer(
+                    "How should graceful stop be triggered on Windows?",
+                    &[
+                        "CTRL_BREAK (Recommended)",
+                        "Named event object",
+                        "Admin drain RPC",
+                    ],
+                    &["CTRL_BREAK (Recommended)"],
+                )],
+            ),
+            edit(5, "/repo/src/server.rs"),
+        ];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+
+        assert_eq!(seg.decisions.len(), 1);
+        let d = &seg.decisions[0];
+        assert_eq!(d.node_id.as_str(), "decision:s1:4");
+        assert_eq!(
+            d.record.epitome,
+            "How should graceful stop be triggered on Windows? \u{2192} CTRL_BREAK (Recommended)"
+        );
+        assert_eq!(d.record.fact_status, FactStatus::Observed);
+        assert_eq!(
+            d.record.decided_by, None,
+            "the human decided, not the model"
+        );
+        assert_eq!(
+            d.record
+                .considered_options
+                .iter()
+                .map(|o| (o.text.as_str(), o.chosen))
+                .collect::<Vec<_>>(),
+            vec![
+                ("CTRL_BREAK (Recommended)", true),
+                ("Named event object", false),
+                ("Admin drain RPC", false),
+            ]
+        );
+
+        assert_eq!(seg.conversations.len(), 1);
+        let c = &seg.conversations[0];
+        assert_eq!(c.turn_range, 4..5);
+        assert_eq!(c.markers.len(), 1);
+        assert_eq!(c.markers[0].rule_id, ANSWER_RULE_ID);
+        assert_eq!(c.markers[0].category, MarkerCategory::Confirmation);
+        // The marker points at the answer inside the span text.
+        let m = &c.markers[0];
+        assert_eq!(
+            &c.text[m.offset..m.offset + m.matched_text.len()],
+            m.matched_text
+        );
+
+        // And the choice binds to the edit that follows it.
+        use crate::binder::{Binder, DefaultBinder};
+        let edges = DefaultBinder.bind(&seg);
+        assert_eq!(edges.len(), 1);
+        assert_eq!(edges[0].from.as_str(), "decision:s1:4");
+    }
+
+    #[test]
+    fn a_typed_answer_to_a_question_with_options_still_records_the_question() {
+        // The human rejected every offered option and wrote their own: no option
+        // is marked chosen, the answer is kept verbatim.
+        let gate = CommitmentGate::default_table();
+        let events = vec![answered(
+            2,
+            "",
+            vec![answer(
+                "What do you want me to drive to?",
+                &["Land repairs, ship", "Everything except CFG"],
+                &["everything gets fixed, no loose ends"],
+            )],
+        )];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert_eq!(seg.decisions.len(), 1);
+        let d = &seg.decisions[0].record;
+        assert!(d
+            .epitome
+            .ends_with("\u{2192} everything gets fixed, no loose ends"));
+        assert!(d.considered_options.iter().all(|o| !o.chosen));
+    }
+
+    #[test]
+    fn a_free_form_answer_goes_through_the_ordinary_gate() {
+        let gate = CommitmentGate::default_table();
+        // No options recorded: an operational reply carries no commitment and
+        // seeds nothing; a committal one seeds a decision that keeps its question.
+        let events = vec![
+            answered(
+                1,
+                "",
+                vec![answer(
+                    "Can you open the link in the same browser?",
+                    &[],
+                    &["I verified it"],
+                )],
+            ),
+            answered(
+                2,
+                "",
+                vec![answer(
+                    "Which database should the orders service use?",
+                    &[],
+                    &["We will use Postgres for the orders service."],
+                )],
+            ),
+        ];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        // Both exchanges are kept as conversation, with the confirmation marker.
+        assert_eq!(seg.conversations.len(), 2);
+        assert_eq!(seg.decisions.len(), 1);
+        let d = &seg.decisions[0];
+        assert_eq!(d.node_id.as_str(), "decision:s1:2");
+        assert_eq!(
+            d.record.epitome,
+            "Which database should the orders service use? \u{2192} We will use Postgres for the orders service."
+        );
+        assert!(d.record.considered_options.is_empty());
+    }
+
+    #[test]
+    fn several_answers_in_one_turn_share_one_conversation_and_keep_distinct_ids() {
+        let gate = CommitmentGate::default_table();
+        let events = vec![answered(
+            7,
+            "",
+            vec![
+                answer(
+                    "Which version runs the demo?",
+                    &["1.2.18 build", "Installed 1.2.14"],
+                    &["1.2.18 build"],
+                ),
+                answer("Empty question is skipped", &["a", "b"], &["  "]),
+                answer(
+                    "Ship now or wait?",
+                    &["Ship now", "Wait for the fixes"],
+                    &["Wait for the fixes"],
+                ),
+            ],
+        )];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert_eq!(seg.conversations.len(), 1, "one span per turn");
+        assert_eq!(seg.conversations[0].markers.len(), 2);
+        assert_eq!(
+            seg.decisions
+                .iter()
+                .map(|d| d.node_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["decision:s1:7", "decision:s1:7:a1"]
+        );
+    }
+
+    #[test]
+    fn answers_and_typed_prose_in_one_turn_join_one_conversation() {
+        let gate = CommitmentGate::default_table();
+        let events = vec![answered(
+            3,
+            "We will use Redis for the cache.",
+            vec![answer(
+                "Ship now or wait?",
+                &["Ship now", "Wait"],
+                &["Wait"],
+            )],
+        )];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        assert_eq!(seg.conversations.len(), 1);
+        let c = &seg.conversations[0];
+        assert!(c.text.starts_with("Ship now or wait? \u{2192} Wait\n"));
+        assert!(c.text.ends_with("We will use Redis for the cache."));
+        // Every marker still points at its own text after the join.
+        for m in &c.markers {
+            assert_eq!(
+                &c.text[m.offset..m.offset + m.matched_text.len()],
+                m.matched_text
+            );
+        }
+        assert_eq!(
+            seg.decisions
+                .iter()
+                .map(|d| d.node_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["decision:s1:3", "decision:s1:3:a1"]
+        );
+    }
+
+    #[test]
+    fn a_long_question_enters_the_epitome_as_its_last_sentence() {
+        let lead = "The installer refuses to run next to a registered install. ".repeat(8);
+        let question = format!("{lead}How should I run the installer check?");
+        assert!(question.chars().count() > MAX_EPITOME_CHARS);
+        assert_eq!(
+            question_for_epitome(&question),
+            "How should I run the installer check?"
+        );
+        // A short one is kept whole, on one line.
+        assert_eq!(
+            question_for_epitome("Ship now\nor wait?"),
+            "Ship now or wait?"
+        );
+        // Never panics, never exceeds the cap by more than the ellipsis.
+        let runaway = "é".repeat(2000);
+        assert_eq!(
+            question_for_epitome(&runaway).chars().count(),
+            MAX_EPITOME_CHARS + 1
+        );
+    }
+
+    #[test]
+    fn an_answer_in_a_rewound_region_is_superseded_like_any_decision() {
+        let gate = CommitmentGate::default_table();
+        let events = vec![
+            user(1, "m1", "Let's use Postgres for storage."),
+            answered(
+                2,
+                "",
+                vec![answer(
+                    "Ship now or wait?",
+                    &["Ship now", "Wait"],
+                    &["Ship now"],
+                )],
+            ),
+            ev(
+                3,
+                "r1",
+                EventKind::Rewind {
+                    to_event: "m1".into(),
+                },
+            ),
+        ];
+        let seg = DefaultSegmenter.segment(&events, &gate);
+        let ans = seg
+            .decisions
+            .iter()
+            .find(|d| d.node_id.as_str() == "decision:s1:2")
+            .expect("the answer is seeded");
+        assert_eq!(
+            ans.record.superseded_by.as_ref().map(NodeId::as_str),
+            Some("rewind:s1:3")
         );
     }
 }

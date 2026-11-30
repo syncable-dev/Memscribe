@@ -1,0 +1,93 @@
+---
+source: crates/memscribe-testkit/tests/golden.rs
+expression: nodes
+---
+[
+  {
+    "node": "conversation",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "turn_range": {
+      "start": 2,
+      "end": 3
+    },
+    "text": "We will use Stripe for all company payments.",
+    "markers": [
+      {
+        "rule_id": "decision_verb.use",
+        "category": "decision_verb",
+        "matched_text": "use",
+        "offset": 8
+      },
+      {
+        "rule_id": "decision_verb.polite_select",
+        "category": "decision_verb",
+        "matched_text": "We will use",
+        "offset": 0
+      }
+    ],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/codex/v2/wrapped_request.jsonl",
+        "byte_offset": 646,
+        "line_no": 3
+      }
+    ]
+  },
+  {
+    "node": "decision",
+    "epitome": "We will use Stripe for all company payments.",
+    "considered_options": [
+      {
+        "text": "Stripe",
+        "chosen": true
+      }
+    ],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 2,
+      "end": 3
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-11-20T14:00:08Z",
+    "stand": {
+      "kind": "request",
+      "words": "We will use Stripe for all company payments."
+    }
+  },
+  {
+    "node": "episode",
+    "path": "src/billing.rs",
+    "diff": {
+      "path": "src/billing.rs",
+      "old": null,
+      "new": null,
+      "unified": "@@\n-use paypal::Client;\n+use stripe::Client;",
+      "added_lines": 1,
+      "removed_lines": 1
+    },
+    "git": {
+      "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+      "branch": "feat/storage"
+    },
+    "episode_id": "616c30fe1ea889dda9a487972093a23edd2bf516bed03734e95c2aa9e8bf5479",
+    "narration": "Wiring the billing module to Stripe."
+  },
+  {
+    "node": "binding",
+    "from": "decision:01JZ8codexsess0003wrappedrequest:2",
+    "to": "episode:616c30fe1ea889dda9a487972093a23edd2bf516bed03734e95c2aa9e8bf5479",
+    "relation": "produced",
+    "prov": {
+      "used_session": "01JZ8codexsess0003wrappedrequest",
+      "used_decision": "decision:01JZ8codexsess0003wrappedrequest:2",
+      "was_generated_by_session": "01JZ8codexsess0003wrappedrequest",
+      "t_use": "2026-11-20T14:00:08Z",
+      "t_gen": "2026-11-20T14:00:24Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
+  }
+]

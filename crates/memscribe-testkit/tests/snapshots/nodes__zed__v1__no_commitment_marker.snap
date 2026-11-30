@@ -4,6 +4,24 @@ expression: nodes
 ---
 [
   {
+    "node": "decision",
+    "epitome": "Thanks, this looks good to me.",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 1,
+      "end": 2
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-06-22T17:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Thanks, this looks good to me."
+    }
+  },
+  {
     "node": "episode",
     "path": "src/widget.rs",
     "diff": {
@@ -18,6 +36,22 @@ expression: nodes
       "sha": "e5e5e5e5e5e5",
       "branch": "main"
     },
-    "episode_id": "25c08feedadf08f0420410b117b2b503c4be3539a8b3ecc7548d1d8ebb5a21f4"
+    "episode_id": "25c08feedadf08f0420410b117b2b503c4be3539a8b3ecc7548d1d8ebb5a21f4",
+    "narration": "Glad it works. I'll tidy the trailing whitespace in the widget while I'm here."
+  },
+  {
+    "node": "binding",
+    "from": "decision:zed-thread-009:1",
+    "to": "episode:25c08feedadf08f0420410b117b2b503c4be3539a8b3ecc7548d1d8ebb5a21f4",
+    "relation": "produced",
+    "prov": {
+      "used_session": "zed-thread-009",
+      "used_decision": "decision:zed-thread-009:1",
+      "was_generated_by_session": "zed-thread-009",
+      "t_use": "2026-06-22T17:00:00Z",
+      "t_gen": "2026-06-22T17:00:02Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   }
 ]

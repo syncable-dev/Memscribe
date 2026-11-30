@@ -30,6 +30,24 @@ expression: nodes
   },
   {
     "node": "decision",
+    "epitome": "Should we use Redis or just an in-memory LRU for the cache?",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 1,
+      "end": 2
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-06-22T11:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Should we use Redis or just an in-memory LRU for the cache?"
+    }
+  },
+  {
+    "node": "decision",
     "epitome": "We'll go with an in-memory LRU instead.",
     "considered_options": [
       {
@@ -78,7 +96,23 @@ expression: nodes
       "sha": "f6e5d4c3b2a1",
       "branch": "feat/cache"
     },
-    "episode_id": "e3bb2d813ca36317fb2f39829afcdb865d3fa6e9d679bfd90d5c24e012bc4075"
+    "episode_id": "e3bb2d813ca36317fb2f39829afcdb865d3fa6e9d679bfd90d5c24e012bc4075",
+    "narration": "Implementing the LRU now."
+  },
+  {
+    "node": "binding",
+    "from": "decision:vsc-sess-2:1",
+    "to": "episode:e3bb2d813ca36317fb2f39829afcdb865d3fa6e9d679bfd90d5c24e012bc4075",
+    "relation": "produced",
+    "prov": {
+      "used_session": "vsc-sess-2",
+      "used_decision": "decision:vsc-sess-2:1",
+      "was_generated_by_session": "vsc-sess-2",
+      "t_use": "2026-06-22T11:00:00Z",
+      "t_gen": "2026-06-22T11:00:20Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

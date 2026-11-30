@@ -4,6 +4,24 @@ expression: nodes
 ---
 [
   {
+    "node": "decision",
+    "epitome": "Let's plan the storage layer for the catalog.",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 1,
+      "end": 2
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-06-22T15:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's plan the storage layer for the catalog."
+    }
+  },
+  {
     "node": "conversation",
     "session_id": "g-rewind-0001",
     "turn_range": {
@@ -68,7 +86,8 @@ expression: nodes
       "sha": "c3c3c3c3c3",
       "branch": "main"
     },
-    "episode_id": "ee23c7a84ad21ea90971c8aabd8fd1c749ba107f8e2c067a98e6213d17226fa5"
+    "episode_id": "ee23c7a84ad21ea90971c8aabd8fd1c749ba107f8e2c067a98e6213d17226fa5",
+    "narration": "Setting up the MongoDB document client."
   },
   {
     "node": "conversation",
@@ -122,7 +141,12 @@ expression: nodes
       "end": 9
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:10:00Z"
+    "timestamp": "2026-06-22T15:10:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "On reflection, use Postgres with JSONB for the catalog store instead of MongoDB.",
+      "replying_to": "Setting up the MongoDB document client."
+    }
   },
   {
     "node": "episode",
@@ -139,7 +163,23 @@ expression: nodes
       "sha": "c3c3c3c3c3",
       "branch": "main"
     },
-    "episode_id": "97025faaf6aefb035e1cefb8ed9961b6a0edce1333b21bcbda0facbe3cd751e8"
+    "episode_id": "97025faaf6aefb035e1cefb8ed9961b6a0edce1333b21bcbda0facbe3cd751e8",
+    "narration": "Replacing the store with a Postgres JSONB client."
+  },
+  {
+    "node": "binding",
+    "from": "decision:g-rewind-0001:1",
+    "to": "episode:ee23c7a84ad21ea90971c8aabd8fd1c749ba107f8e2c067a98e6213d17226fa5",
+    "relation": "produced",
+    "prov": {
+      "used_session": "g-rewind-0001",
+      "used_decision": "decision:g-rewind-0001:1",
+      "was_generated_by_session": "g-rewind-0001",
+      "t_use": "2026-06-22T15:00:00Z",
+      "t_gen": "2026-06-22T15:01:03Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

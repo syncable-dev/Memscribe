@@ -52,7 +52,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T16:20:00Z"
+    "timestamp": "2026-06-22T16:20:00Z",
+    "stand": {
+      "kind": "rule",
+      "words": "We will never add a dependency on left-pad. Implement padding inline instead."
+    }
   },
   {
     "node": "episode",
@@ -69,7 +73,8 @@ expression: nodes
       "sha": "77c0de01",
       "branch": "main"
     },
-    "episode_id": "0067aa169c782405410ae6556b605a1ebc9612798d93f98d9cd9fc2a1b247592"
+    "episode_id": "0067aa169c782405410ae6556b605a1ebc9612798d93f98d9cd9fc2a1b247592",
+    "narration": "Understood — no left-pad dependency. I'll add a small inline pad helper."
   },
   {
     "node": "binding",

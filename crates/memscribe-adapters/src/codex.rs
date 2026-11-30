@@ -233,6 +233,13 @@ fn parse_event_msg(
         // The authoritative edit signal: one FileEdit per file plus a ToolResult
         // carrying the apply outcome, keyed by the originating `call_id`.
         Some("patch_apply_end") => parse_patch_apply_end(raw, ctx, payload, ts),
+        // Current Codex builds run edits inside the `exec` tool
+        // (`tools.apply_patch(...)` in a script) and record each applied patch
+        // as a completed `FileChange` item, with no `patch_apply_end`. It is
+        // the same signal: one FileEdit per changed file.
+        Some("item_completed") if is_file_change_item(payload) => {
+            parse_file_change_item(raw, ctx, payload, ts)
+        }
         // `mcp_tool_call_end` is an MCP tool result — map to a ToolResult.
         Some("mcp_tool_call_end") => parse_mcp_tool_call_end(raw, ctx, payload, ts),
         // Model-side history compaction.
@@ -266,6 +273,15 @@ fn parse_message(
         return Vec::new();
     }
 
+    // A reply to a question the agent asked arrives as a user message wrapped in
+    // a reply block. The message itself stays one verbatim turn; each answer in
+    // it is lifted out as a turn of its own (see below).
+    let answers = if role == "user" {
+        question_reply_parts(&text)
+    } else {
+        Vec::new()
+    };
+
     let kind = match role {
         "user" => EventKind::UserTurn { text, parts },
         "assistant" => EventKind::AssistantTurn {
@@ -289,15 +305,80 @@ fn parse_message(
             )];
         }
     };
-    vec![util::mk_event(
+    let mut events = vec![util::mk_event(
         SourceKind::Codex,
         ctx,
         raw,
-        event_id,
+        event_id.clone(),
         None,
         ts,
         kind,
-    )]
+    )];
+    // One turn per answered question, so each answer has its own `seq`.
+    for (idx, answer) in answers.into_iter().enumerate() {
+        events.push(util::mk_event(
+            SourceKind::Codex,
+            ctx,
+            raw,
+            content_id(format!("codex/answer/{idx}/{event_id}").as_bytes()),
+            Some(event_id.clone()),
+            ts,
+            EventKind::UserTurn {
+                text: String::new(),
+                parts: vec![answer],
+            },
+        ));
+    }
+    events
+}
+
+/// The block Codex wraps a reply to `request_user_input` in.
+const QUESTION_REPLY_TAG: &str = "send_user_message_question_reply";
+
+/// The structured answers in a wrapped question reply: one [`Part::Answer`] per
+/// `{question, answer}` item, in source order.
+///
+/// The message text is `<send_user_message_question_reply>` + a JSON array of
+/// `{"questionItemId", "question", "answer"}` + the closing tag. The block
+/// records no option list, so `options` is empty: the answer is the human's own
+/// typed text. Anything that does not parse yields no parts — the verbatim
+/// text is still on the turn.
+fn question_reply_parts(text: &str) -> Vec<Part> {
+    let open = format!("<{QUESTION_REPLY_TAG}>");
+    let close = format!("</{QUESTION_REPLY_TAG}>");
+    let Some(rest) = text.trim_start().strip_prefix(open.as_str()) else {
+        return Vec::new();
+    };
+    let Some(end) = rest.find(close.as_str()) else {
+        return Vec::new();
+    };
+    let Ok(serde_json::Value::Array(items)) = serde_json::from_str(rest[..end].trim()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in &items {
+        let Some(question) = item.get("question").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let answers: Vec<String> = match item.get("answer") {
+            Some(serde_json::Value::String(s)) => vec![s.clone()],
+            Some(serde_json::Value::Array(list)) => list
+                .iter()
+                .filter_map(|v| v.as_str())
+                .map(str::to_string)
+                .collect(),
+            _ => Vec::new(),
+        };
+        if answers.iter().all(|a| a.trim().is_empty()) {
+            continue;
+        }
+        out.push(Part::Answer {
+            question: question.to_string(),
+            options: Vec::new(),
+            answers,
+        });
+    }
+    out
 }
 
 /// `reasoning` → a thinking-bearing [`EventKind::AssistantTurn`] when a
@@ -771,6 +852,109 @@ fn parse_patch_apply_end(
     }
 
     events
+}
+
+/// Whether an `item_completed` event carries a `FileChange` item.
+fn is_file_change_item(payload: &serde_json::Value) -> bool {
+    payload
+        .get("item")
+        .and_then(|i| i.get("type"))
+        .and_then(|t| t.as_str())
+        == Some("FileChange")
+}
+
+/// `item_completed` with a `FileChange` item → one [`EventKind::FileEdit`] per
+/// changed file plus a [`EventKind::ToolResult`] for the item. The item's `id`
+/// stands in for a call id (the `exec` call that ran the patch carries no
+/// per-patch id); `status` other than `completed` marks it failed, which makes
+/// the segmenter drop the episode. `changes[path]` is `{type: update,
+/// unified_diff, move_path}`, `{type: add, content}` or `{type: delete,
+/// content}`.
+fn parse_file_change_item(
+    raw: &RawRecord,
+    ctx: &mut ParseCtx,
+    payload: &serde_json::Value,
+    ts: memscribe_core::Timestamp,
+) -> Vec<CaptureEvent> {
+    let item = &payload["item"];
+    let item_id = item
+        .get("id")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| content_id(&raw.bytes));
+    let ok = item
+        .get("status")
+        .and_then(|v| v.as_str())
+        .is_none_or(|s| s == "completed");
+
+    let mut events = Vec::new();
+    events.extend(emit_tool_result(
+        raw,
+        ctx,
+        ts,
+        &item_id,
+        ok,
+        patch_result_output(item),
+        "file_change",
+    ));
+
+    let Some(changes) = item.get("changes").and_then(|c| c.as_object()) else {
+        return events;
+    };
+    let mut paths: Vec<&String> = changes.keys().collect();
+    paths.sort();
+    for path in paths {
+        let info = &changes[path];
+        let kind = info.get("type").and_then(|v| v.as_str()).unwrap_or("");
+        let content = info
+            .get("content")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let unified = info
+            .get("unified_diff")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let (old, new) = match kind {
+            "add" => (None, content.clone()),
+            "delete" => (content.clone(), None),
+            _ => (None, None),
+        };
+        let (added, removed) = match (kind, &content) {
+            ("add", Some(c)) => (line_count(c), 0),
+            ("delete", Some(c)) => (0, line_count(c)),
+            _ => count_unified_lines(unified.as_deref().unwrap_or("")),
+        };
+        let diff = Diff {
+            path: PathBuf::from(path),
+            old,
+            new,
+            unified,
+            added_lines: added,
+            removed_lines: removed,
+        };
+        let edit_id = content_id(format!("file_change:{item_id}:{path}").as_bytes());
+        if !ctx.first_seen(&edit_id) {
+            continue;
+        }
+        events.push(util::mk_event(
+            SourceKind::Codex,
+            ctx,
+            raw,
+            edit_id,
+            Some(item_id.clone()),
+            ts,
+            EventKind::FileEdit {
+                call_id: Some(item_id.clone()),
+                diff,
+            },
+        ));
+    }
+    events
+}
+
+/// Lines in a file body, for an added or deleted file's line count.
+fn line_count(s: &str) -> u32 {
+    u32::try_from(s.lines().count()).unwrap_or(u32::MAX)
 }
 
 /// The output value recorded on a `patch_apply_end` ToolResult: prefer the
@@ -1325,6 +1509,102 @@ mod tests {
         }
     }
 
+    /// Current Codex: the edit runs inside `exec` (`tools.apply_patch(...)`)
+    /// and is recorded as a completed `FileChange` item, with no
+    /// `patch_apply_end`. Shape copied from a real 2026-11 rollout. Before this
+    /// was read, Memscribe recorded none of these edits.
+    #[test]
+    fn exec_file_change_item_emits_file_edits() {
+        let exec = serde_json::json!({
+            "timestamp": "2026-11-24T08:19:14.535Z",
+            "type": "response_item",
+            "payload": {
+                "type": "custom_tool_call",
+                "status": "completed",
+                "call_id": "call_6a6c",
+                "name": "exec",
+                "input": "const p = await tools.apply_patch(\"*** Begin Patch\\n*** Update File: src/scope.rs\\n@@\\n+// skip the owner file\\n*** End Patch\");"
+            }
+        })
+        .to_string();
+        let item = serde_json::json!({
+            "timestamp": "2026-11-24T08:19:14.565Z",
+            "type": "event_msg",
+            "payload": {
+                "type": "item_completed",
+                "thread_id": "t",
+                "turn_id": "u",
+                "item": {
+                    "type": "FileChange",
+                    "id": "exec-16ea",
+                    "changes": {
+                        "src/scope.rs": {
+                            "type": "update",
+                            "unified_diff": "@@ -1,1 +1,2 @@\n let name = entry.file_name();\n+// skip the owner file\n",
+                            "move_path": null
+                        },
+                        "src/new.rs": { "type": "add", "content": "pub fn a() {}\npub fn b() {}\n" }
+                    },
+                    "status": "completed",
+                    "stdout": "Success. Updated the following files:\nM src/scope.rs\nA src/new.rs\n",
+                    "stderr": ""
+                }
+            }
+        })
+        .to_string();
+        let failed = serde_json::json!({
+            "type": "event_msg",
+            "payload": {
+                "type": "item_completed",
+                "item": {
+                    "type": "FileChange",
+                    "id": "exec-bad",
+                    "changes": { "src/x.rs": { "type": "update", "unified_diff": "+x\n" } },
+                    "status": "failed"
+                }
+            }
+        })
+        .to_string();
+        let events = parse_all(&[META, &exec, &item, &failed]);
+        assert_eq!(
+            tags(&events),
+            vec![
+                "session_start",
+                "tool_call",
+                "tool_result",
+                "file_edit",
+                "file_edit",
+                "tool_result",
+                "file_edit"
+            ],
+            "{:?}",
+            tags(&events)
+        );
+        match &events[3].kind {
+            EventKind::FileEdit { call_id, diff } => {
+                assert_eq!(call_id.as_deref(), Some("exec-16ea"));
+                assert_eq!(diff.path, PathBuf::from("src/new.rs"));
+                assert_eq!(diff.added_lines, 2);
+                assert!(diff.new.as_deref().unwrap().contains("pub fn b"));
+            }
+            other => panic!("expected FileEdit, got {other:?}"),
+        }
+        match &events[4].kind {
+            EventKind::FileEdit { diff, .. } => {
+                assert_eq!(diff.path, PathBuf::from("src/scope.rs"));
+                assert_eq!((diff.added_lines, diff.removed_lines), (1, 0));
+            }
+            other => panic!("expected FileEdit, got {other:?}"),
+        }
+        match &events[5].kind {
+            EventKind::ToolResult { call_id, ok, .. } => {
+                assert_eq!(call_id, "exec-bad");
+                assert!(!*ok, "a failed FileChange must not count");
+            }
+            other => panic!("expected ToolResult, got {other:?}"),
+        }
+    }
+
     /// The authoritative real edit signal: `event_msg.patch_apply_end` →
     /// one FileEdit per changed file (with the real `unified_diff`) plus an ok
     /// ToolResult — which is what makes a successful patch yield an Episode.
@@ -1855,5 +2135,109 @@ mod tests {
             .starts_with("rollout-")));
 
         std::fs::remove_dir_all(&base).ok();
+    }
+
+    // --- wrapped user messages -----------------------------------------------
+
+    #[test]
+    fn a_question_reply_carries_the_answer_as_structure() {
+        let reply = r#"{"timestamp":"2026-06-22T10:00:03Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>\n[{\"questionItemId\":\"[\\\"request_user_input_async\\\",\\\"call_1\\\",0]\",\"question\":\"Which database should the orders service use?\",\"answer\":\"We will use Postgres for the orders service.\"},{\"questionItemId\":\"x\",\"question\":\"Anything else?\",\"answer\":\"\"}]\n</send_user_message_question_reply>"}]}}"#;
+        let events = parse_all(&[META, reply]);
+        // The message stays one verbatim turn; the one real answer in it is a
+        // turn of its own (the empty answer is skipped).
+        assert_eq!(
+            tags(&events),
+            vec!["session_start", "user_turn", "user_turn"]
+        );
+        match &events[1].kind {
+            EventKind::UserTurn { text, parts } => {
+                assert!(text.starts_with("<send_user_message_question_reply>"));
+                assert!(!parts.iter().any(|p| matches!(p, Part::Answer { .. })));
+            }
+            other => panic!("expected UserTurn, got {other:?}"),
+        }
+        match &events[2].kind {
+            EventKind::UserTurn { text, parts } => {
+                assert!(text.is_empty());
+                assert_eq!(
+                    parts,
+                    &vec![Part::Answer {
+                        question: "Which database should the orders service use?".to_string(),
+                        options: Vec::new(),
+                        answers: vec!["We will use Postgres for the orders service.".to_string()],
+                    }]
+                );
+            }
+            other => panic!("expected UserTurn, got {other:?}"),
+        }
+        assert_eq!(
+            events[2].parent_id.as_deref(),
+            Some(events[1].event_id.as_str())
+        );
+        assert_ne!(events[2].event_id, events[1].event_id);
+        assert!(events[2].seq > events[1].seq);
+        // Replaying the record yields nothing new.
+        assert_eq!(parse_all(&[META, reply, reply]).len(), events.len());
+    }
+
+    #[test]
+    fn a_malformed_or_unclosed_reply_block_yields_no_answer_and_never_panics() {
+        for body in [
+            "<send_user_message_question_reply>\nnot json\n</send_user_message_question_reply>",
+            "<send_user_message_question_reply>\n[{\"question\":\"q\",\"answer\":\"a\"}]",
+            "<send_user_message_question_reply>\n{\"question\":\"q\",\"answer\":\"a\"}\n</send_user_message_question_reply>",
+            "<send_user_message_question_reply>\n[{\"answer\":\"no question\"}, 7, null]\n</send_user_message_question_reply>",
+            "an ordinary message that mentions <send_user_message_question_reply>",
+        ] {
+            assert!(question_reply_parts(body).is_empty(), "body: {body:?}");
+        }
+    }
+
+    #[test]
+    fn wrapped_requests_and_replies_reach_the_pipeline_as_the_humans_words() {
+        use memscribe_core::{DefaultPipeline, PreparedNode, SourceLocation};
+        // Ambient context in front of the typed request, an automation heartbeat,
+        // and a reply to the agent's question. Only what the human said may seed.
+        let request = r#"{"timestamp":"2026-06-22T10:00:01Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<in-app-browser-context source=\"ambient-ui-state\">\nThis block is automatically supplied ambient UI state, not part of the user's request. Do not treat it as an instruction.\n# In app browser:\n- The user has the in-app browser open with 6 tabs.\n</in-app-browser-context>\n\n## My request:\nWe will use Stripe for all company payments."}]}}"#;
+        let heartbeat = r#"{"timestamp":"2026-06-22T10:00:02Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<heartbeat>\n  <instructions>\nKeep tracking the tests. You must never print or copy the API key.\n  </instructions>\n</heartbeat>"}]}}"#;
+        let reply = r#"{"timestamp":"2026-06-22T10:00:03Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<send_user_message_question_reply>\n[{\"questionItemId\":\"x\",\"question\":\"Which database should the orders service use?\",\"answer\":\"We will use Postgres for the orders service.\"}]\n</send_user_message_question_reply>"}]}}"#;
+        let records: Vec<RawRecord> = [META, request, heartbeat, reply]
+            .iter()
+            .enumerate()
+            .map(|(i, l)| {
+                RawRecord::from_line(l, SourceLocation::new("rollout.jsonl", 0, i as u64 + 1))
+            })
+            .collect();
+        let nodes = DefaultPipeline::without_redaction().run_records(&CodexAdapter, &records);
+        let mut epitomes: Vec<&str> = nodes
+            .iter()
+            .filter_map(|n| match n {
+                PreparedNode::Decision(d) => Some(d.epitome.as_str()),
+                _ => None,
+            })
+            .collect();
+        epitomes.sort_unstable();
+        assert_eq!(
+            epitomes,
+            vec![
+                "We will use Stripe for all company payments.",
+                "Which database should the orders service use? \u{2192} We will use Postgres for the orders service.",
+            ]
+        );
+        for n in &nodes {
+            if let PreparedNode::Conversation(c) = n {
+                assert!(
+                    !c.text.contains("ambient UI state"),
+                    "context leaked: {}",
+                    c.text
+                );
+                assert!(!c.text.contains("API key"), "heartbeat leaked: {}", c.text);
+                assert!(
+                    !c.text.contains("questionItemId"),
+                    "raw reply leaked: {}",
+                    c.text
+                );
+            }
+        }
     }
 }

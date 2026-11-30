@@ -4,6 +4,24 @@ expression: nodes
 ---
 [
   {
+    "node": "decision",
+    "epitome": "Thanks, that looks good to me. Please tidy the trailing whitespace in the handler.",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 1,
+      "end": 2
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-06-22T18:00:05Z",
+    "stand": {
+      "kind": "request",
+      "words": "Thanks, that looks good to me. Please tidy the trailing whitespace in the handler."
+    }
+  },
+  {
     "node": "episode",
     "path": "src/handler.rs",
     "diff": {
@@ -18,6 +36,22 @@ expression: nodes
       "sha": "0a0b0c0d0e0f10111213",
       "branch": "main"
     },
-    "episode_id": "492e3859f1654598e6f486bb875f16f3552ef0b6d4c6d344e0d625ccf971925a"
+    "episode_id": "492e3859f1654598e6f486bb875f16f3552ef0b6d4c6d344e0d625ccf971925a",
+    "narration": "Tidying the trailing whitespace in the handler now."
+  },
+  {
+    "node": "binding",
+    "from": "decision:sess-otel-nomarker-009:1",
+    "to": "episode:492e3859f1654598e6f486bb875f16f3552ef0b6d4c6d344e0d625ccf971925a",
+    "relation": "produced",
+    "prov": {
+      "used_session": "sess-otel-nomarker-009",
+      "used_decision": "decision:sess-otel-nomarker-009:1",
+      "was_generated_by_session": "sess-otel-nomarker-009",
+      "t_use": "2026-06-22T18:00:05Z",
+      "t_gen": "2026-06-22T18:00:12Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   }
 ]

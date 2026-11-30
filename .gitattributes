@@ -1,0 +1,5 @@
+# Fixtures are byte-exact test inputs. Provenance records byte offsets, so a
+# CRLF checkout (Windows with core.autocrlf=true) changes the expected output
+# and the golden snapshots stop matching. Keep them LF on every platform.
+fixtures/** text eol=lf
+fixtures-expected/** text eol=lf

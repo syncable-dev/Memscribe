@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:00:00Z"
+    "timestamp": "2026-06-22T14:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres instead of MySQL for the orders service."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "9f3c1a7e",
       "branch": "main"
     },
-    "episode_id": "2c213c5b2e2f7e0864fa6a49a580d052a483bc569894b8f3c32e451fcf0b21bb"
+    "episode_id": "2c213c5b2e2f7e0864fa6a49a580d052a483bc569894b8f3c32e451fcf0b21bb",
+    "narration": "Good call. I'll swap the driver and update the connection string."
   },
   {
     "node": "episode",
@@ -95,7 +100,8 @@ expression: nodes
       "sha": "9f3c1a7e",
       "branch": "main"
     },
-    "episode_id": "7cb65f7f37d541ceb39094a1e95fe86b247cfec4dab0b65a889278ab73a14273"
+    "episode_id": "7cb65f7f37d541ceb39094a1e95fe86b247cfec4dab0b65a889278ab73a14273",
+    "narration": "Good call. I'll swap the driver and update the connection string."
   },
   {
     "node": "binding",

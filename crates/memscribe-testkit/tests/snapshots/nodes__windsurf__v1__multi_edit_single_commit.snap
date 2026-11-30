@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:00:00Z"
+    "timestamp": "2026-06-22T14:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "We will use Argon2 for password hashing across the auth service. Update the hasher, the verifier, and the config in one pass."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "b2b2b2b2",
       "branch": "feat/argon2"
     },
-    "episode_id": "28b79b8dfc9bb8a9d1064938a002927706371f1cf9ee474129cca68097f3328b"
+    "episode_id": "28b79b8dfc9bb8a9d1064938a002927706371f1cf9ee474129cca68097f3328b",
+    "narration": "Rolling Argon2 through the hasher, verifier, and config as a single change."
   },
   {
     "node": "episode",
@@ -85,7 +90,8 @@ expression: nodes
       "sha": "b2b2b2b2",
       "branch": "feat/argon2"
     },
-    "episode_id": "b2bffbaa8b0253f45730c536c7d58577f766d66f38d887a0073ddb424df26d76"
+    "episode_id": "b2bffbaa8b0253f45730c536c7d58577f766d66f38d887a0073ddb424df26d76",
+    "narration": "Rolling Argon2 through the hasher, verifier, and config as a single change."
   },
   {
     "node": "episode",
@@ -102,7 +108,8 @@ expression: nodes
       "sha": "b2b2b2b2",
       "branch": "feat/argon2"
     },
-    "episode_id": "ee20cc7d21701fee22940ba1c0eaa80bf052d886ffec5cc3bac781577c6c0a10"
+    "episode_id": "ee20cc7d21701fee22940ba1c0eaa80bf052d886ffec5cc3bac781577c6c0a10",
+    "narration": "Rolling Argon2 through the hasher, verifier, and config as a single change."
   },
   {
     "node": "conversation",

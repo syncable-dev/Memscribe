@@ -147,6 +147,7 @@ mod tests {
             diff: Diff::for_path("a.rs"),
             git: None,
             episode_id: "ep-1".into(),
+            narration: None,
         })
     }
 
@@ -176,6 +177,7 @@ mod tests {
             repo_identity: None,
             adr_key: None,
             governance: None,
+            stand: None,
         })
     }
 

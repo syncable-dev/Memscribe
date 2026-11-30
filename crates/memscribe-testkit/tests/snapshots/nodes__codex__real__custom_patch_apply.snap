@@ -46,7 +46,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-17T19:03:05.139Z"
+    "timestamp": "2026-06-17T19:03:05.139Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use the patch_apply_end diff as the canonical edit signal."
+    }
   },
   {
     "node": "episode",

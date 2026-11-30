@@ -85,7 +85,12 @@ expression: nodes
       "end": 4
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T16:01:00Z"
+    "timestamp": "2026-06-22T16:01:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "In this sub-thread, use a streaming pull-parser for the ingest format instead of the buffered one.",
+      "replying_to": "Copilot has no real subagents; modeling the sub-task as a nested threadId on the same exported session."
+    }
   },
   {
     "node": "episode",
@@ -102,7 +107,23 @@ expression: nodes
       "sha": "d4d4d4d4d4d4",
       "branch": "main"
     },
-    "episode_id": "eb65e8bf84e596710297da4f42506db28f15be63dc92ba2a7a85d95335e655ac"
+    "episode_id": "eb65e8bf84e596710297da4f42506db28f15be63dc92ba2a7a85d95335e655ac",
+    "narration": "Rewriting the parser to a streaming pull-parser."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:copilot-thread-104:1",
+    "to": "episode:eb65e8bf84e596710297da4f42506db28f15be63dc92ba2a7a85d95335e655ac",
+    "relation": "governs",
+    "prov": {
+      "used_session": "copilot-thread-104",
+      "used_decision": null,
+      "was_generated_by_session": "copilot-thread-104",
+      "t_use": "2026-06-22T16:00:00Z",
+      "t_gen": "2026-06-22T16:01:03Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

@@ -204,6 +204,25 @@ pub enum Part {
         /// The media type, if known.
         media_type: Option<String>,
     },
+    /// What the human answered when the agent asked through the tool's own
+    /// question dialog (Claude Code `AskUserQuestion`, Codex
+    /// `request_user_input`). The answer never appears as typed turn text — the
+    /// tool records it as a tool result or a wrapped reply — so without this
+    /// part the human's most explicit choices are invisible downstream. Every
+    /// field is verbatim from the source. Additive variant (serde tag
+    /// `answer`); existing serialization is unchanged.
+    Answer {
+        /// The question the agent asked.
+        question: String,
+        /// The option labels the agent offered, in source order. Empty when the
+        /// tool recorded none (a free-form question).
+        #[serde(default)]
+        options: Vec<String>,
+        /// What the human answered: the chosen option label(s) and/or the text
+        /// they typed instead.
+        #[serde(default)]
+        answers: Vec<String>,
+    },
     /// Any unrecognized part, preserved verbatim.
     Other {
         /// The raw JSON of the part.

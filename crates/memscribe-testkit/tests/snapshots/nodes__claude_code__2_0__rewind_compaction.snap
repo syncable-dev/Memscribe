@@ -46,7 +46,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T16:00:00Z"
+    "timestamp": "2026-06-22T16:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use rustls for the TLS layer in the gateway."
+    }
   },
   {
     "node": "episode",
@@ -63,7 +67,8 @@ expression: nodes
       "sha": "9999888877776666555544443333222211110000",
       "branch": "main"
     },
-    "episode_id": "6e05760ec5f154e886f626f291cc328dbc8044040116dd04416710e0edd2794d"
+    "episode_id": "6e05760ec5f154e886f626f291cc328dbc8044040116dd04416710e0edd2794d",
+    "narration": "Pointing the gateway TLS layer at rustls."
   },
   {
     "node": "conversation",
@@ -113,7 +118,12 @@ expression: nodes
       "end": 9
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T16:05:00Z"
+    "timestamp": "2026-06-22T16:05:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "On reflection, let's switch to native-tls after all for the gateway to match the rest of the fleet.",
+      "replying_to": "Pointing the gateway TLS layer at rustls."
+    }
   },
   {
     "node": "episode",
@@ -130,7 +140,8 @@ expression: nodes
       "sha": "9999888877776666555544443333222211110000",
       "branch": "main"
     },
-    "episode_id": "7087e5c0eb53ed1fee4c0b6c0a883d0fd4bb7e77d5a89d7d2dc381c52f090af9"
+    "episode_id": "7087e5c0eb53ed1fee4c0b6c0a883d0fd4bb7e77d5a89d7d2dc381c52f090af9",
+    "narration": "Reverting the gateway TLS layer back to native-tls."
   },
   {
     "node": "binding",

@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T10:00:05Z"
+    "timestamp": "2026-06-22T10:00:05Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres instead of MySQL for the persistence layer."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "a1b2c3d4e5f6",
       "branch": "main"
     },
-    "episode_id": "5bff86a74314fa74565a056cc22a2761228a44545dce893b102ac138d80f4e07"
+    "episode_id": "5bff86a74314fa74565a056cc22a2761228a44545dce893b102ac138d80f4e07",
+    "narration": "Good call. I'll switch the connection config and the schema module to Postgres."
   },
   {
     "node": "episode",
@@ -95,7 +100,8 @@ expression: nodes
       "sha": "a1b2c3d4e5f6",
       "branch": "main"
     },
-    "episode_id": "599b265bbcf4c0163fbc1f116146bbfbdef58c4a77f1cdcee2fdaf5d2c3ac1ec"
+    "episode_id": "599b265bbcf4c0163fbc1f116146bbfbdef58c4a77f1cdcee2fdaf5d2c3ac1ec",
+    "narration": "Good call. I'll switch the connection config and the schema module to Postgres."
   },
   {
     "node": "binding",

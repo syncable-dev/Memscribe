@@ -7,6 +7,24 @@ expression: nodes
     "node": "conversation",
     "session_id": "ws-rewind-007",
     "turn_range": {
+      "start": 1,
+      "end": 2
+    },
+    "text": "Let's plan the storage layer for the catalog.",
+    "markers": [],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/windsurf/v1/rewind_compaction.jsonl",
+        "byte_offset": 166,
+        "line_no": 2
+      }
+    ]
+  },
+  {
+    "node": "conversation",
+    "session_id": "ws-rewind-007",
+    "turn_range": {
       "start": 2,
       "end": 3
     },
@@ -51,7 +69,11 @@ expression: nodes
       "end": 3
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:01:00Z"
+    "timestamp": "2026-06-22T15:01:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Use MongoDB for the catalog store. Wire up the document client."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +90,8 @@ expression: nodes
       "sha": "c3c3c3c3",
       "branch": "main"
     },
-    "episode_id": "4805c275bcba2f7bb3b4f40c4bfd6f8e6650eff4180eb3586f50899256f8cd34"
+    "episode_id": "4805c275bcba2f7bb3b4f40c4bfd6f8e6650eff4180eb3586f50899256f8cd34",
+    "narration": "Setting up the MongoDB document client."
   },
   {
     "node": "conversation",
@@ -122,7 +145,12 @@ expression: nodes
       "end": 9
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:10:00Z"
+    "timestamp": "2026-06-22T15:10:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "On reflection, use Postgres with JSONB for the catalog store instead of MongoDB.",
+      "replying_to": "Setting up the MongoDB document client."
+    }
   },
   {
     "node": "episode",
@@ -139,7 +167,23 @@ expression: nodes
       "sha": "c3c3c3c3",
       "branch": "main"
     },
-    "episode_id": "66af100c852c5ebbeaf04177773782f3dfbfd784e6dc73e7646916567514fd66"
+    "episode_id": "66af100c852c5ebbeaf04177773782f3dfbfd784e6dc73e7646916567514fd66",
+    "narration": "Replacing the store with a Postgres JSONB client."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:ws-rewind-007:1",
+    "to": "episode:4805c275bcba2f7bb3b4f40c4bfd6f8e6650eff4180eb3586f50899256f8cd34",
+    "relation": "governs",
+    "prov": {
+      "used_session": "ws-rewind-007",
+      "used_decision": null,
+      "was_generated_by_session": "ws-rewind-007",
+      "t_use": "2026-06-22T15:00:00Z",
+      "t_gen": "2026-06-22T15:01:06Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

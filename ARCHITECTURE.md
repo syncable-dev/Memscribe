@@ -119,6 +119,37 @@ churn.
 `SourceKind` enumerates the nine tools plus `Unknown`; `SourceKind::parse` maps
 CLI/`--as` slugs (tolerant of aliases such as `claude` / `claude-code`).
 
+#### Whose words is a `UserTurn`?
+
+A `UserTurn` is a turn of the human. A user-role record is not always that:
+tools write system reminders, skill text, hook feedback, compaction summaries
+and task notifications into the same role, and they record some of what the
+human says outside it. Three rules keep the two apart, and none of them reads
+meaning into text:
+
+1. **The tool's own flags decide what is a turn.** An adapter routes a
+   user-role record the tool marks as harness-written (Claude Code `isMeta`,
+   `isCompactSummary`) to `Unknown`, and turns a record the tool marks as the
+   human's into a `UserTurn` even when it is not a `user` record (Claude Code
+   `queued_command` attachments with a human origin: messages typed while the
+   agent was working).
+2. **Answers are structure.** When the agent asks through the tool's question
+   dialog, the answer comes back as a tool result or a wrapped reply, never as
+   typed turn text. The adapter emits one `UserTurn` per answered question
+   carrying a `Part::Answer { question, options, answers }`. The segmenter
+   records a pick between offered options as a human-attributed decision
+   (`question → answer`, the options in `considered_options` with `chosen`),
+   and sends the answer to a free-form question through the ordinary gate.
+3. **Harness blocks inside a turn are removed before the gate.** The turn text
+   stays verbatim at the event layer; the prose projection the gate reads
+   (`ProseFilter::clean`) first drops complete harness blocks
+   (`prose::default_block_rejects`: `<system-reminder>…`, `<task-notification>…`,
+   `<environment_context>…`, …) and unwraps blocks that only wrap typed text
+   (`<command-args>…`), then applies the line rejects.
+
+A new adapter should follow the same order: flags first, structure second,
+and leave text hygiene to the shared projection.
+
 ### Output: the prepared-node stream (`node.rs`)
 
 `PreparedNode` is the typed data a consumer ingests. It is a tagged enum:
@@ -127,7 +158,7 @@ CLI/`--as` slugs (tolerant of aliases such as `claude` / `claude-code`).
 |------------------------|---------|---------|
 | `Conversation` | `ConversationSpan` | a gated, verbatim dialogue span with the markers that fired |
 | `Decision` | `DecisionRecord` | a deterministically-parsed decision (IBIS / QOC / MADR / Kruchten shape) |
-| `Episode` | `CodeEpisode` | a code edit episode: path, `Diff`, git ref, deterministic `episode_id` |
+| `Episode` | `CodeEpisode` | a code edit episode: path, `Diff`, git ref, deterministic `episode_id`, and what the agent said when it made the edit (`narration`: the start of its latest message, if the human did not speak in between) |
 | `Binding` | `BindingEdge` | a decision/conversation → episode edge carrying a `ProvRecord` |
 
 ### Epistemic honesty: `FactStatus`
@@ -146,6 +177,48 @@ module zero-LLM and its output golden-testable.
 
 `ProvRecord` records `used(session, decision)` + `wasGeneratedBy(diff, session)`
 with the temporal invariant `t_use ≤ t_gen` (`ProvRecord::is_temporally_valid`).
+
+### Which turn caused an edit (`binder.rs`, `humanlink.rs`)
+
+Every episode gets two kinds of `Binding`, kept apart:
+
+- **The agent's decision.** The newest non-superseded *agent* decision within
+  30 minutes before the edit, `produced`. (Git-mined segmentations, which
+  have no turn stream, keep the old rule: the newest decision of anyone.)
+- **The human's turn.** `humanlink` names the human message the edit was made
+  under, by a fixed rule over the turn stream: edit epochs (an agent message
+  followed by an edit closes one), skipping status pings, machine text,
+  unrelated process dialogs (push? sign in?) and pure information questions,
+  and switching to an earlier turn of the governing epoch only when it shares
+  clearly more rare words with the diff and the agent's narration. That turn
+  gets a `produced` binding; the epoch's other last-kept turns (up to three in
+  all) get `governs` bindings as context. Context turns are always named by
+  their conversation (`conversation:<session>:<seq>`, a `Conversation` with no
+  markers if the gate did not elevate it), so a consumer never reads
+  background as a decision the edit carried out.
+
+**The human's governance record.** The governing turn is always named
+`decision:<session>:<seq>`: it is a decision attributed to the human
+(`decided_by: None`), `Observed`, carrying a `HumanStand` — the kind of
+message by rule (`answer` to the agent's question, `approval` of what the
+agent proposed, `rule` laid down for the work from here on, else `request`),
+the human's own words, and the end of the agent message it replied to
+(`replying_to`; for an approval, what was approved). A turn that already
+seeded a human decision keeps that decision and
+its epitome (so its identity downstream does not change) and gains the stand;
+any other governing turn seeds one from its words. Only the link sets a
+stand: a human decision no change was made under stays an ordinary decision.
+
+The record says what the human asked, approved, answered or ruled and which
+changes followed; it does not say the human decided *how* the change was
+made. Two strong readers agree on that only about 60% beyond chance, so it is
+no fact to store, and a model downstream may rank the records but must never
+drop one (MemCortex exempts a decision carrying a stand from its learned
+gate, and its record sorter reads the stand, each change's diff and
+narration only to order records). The rule uses only the stream up to each edit, so a link never moves
+as a transcript grows. Measured on a frozen exam of 122 human-decided changes:
+the governing record holds the right message 79% of the time (the old
+newest-decision rule: 22%), and the context set holds it 86% of the time.
 
 ---
 

@@ -102,7 +102,12 @@ expression: nodes
       "end": 4
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:10:40Z"
+    "timestamp": "2026-06-22T15:10:40Z",
+    "stand": {
+      "kind": "approval",
+      "words": "Agreed, reject Redux. Let's go with Zustand and wire up the store.",
+      "replying_to": "I considered Redux, but for this dashboard it's heavier than we need — too much boilerplate for the small store. We'll go with Zustand instead."
+    }
   },
   {
     "node": "episode",
@@ -119,7 +124,38 @@ expression: nodes
       "sha": "3b81fe09cc12",
       "branch": "feat/state-mgmt"
     },
-    "episode_id": "4b6d7e32b2056c2b250ee1571e4033f982adb608af744cfd31c5390bbdd1df44"
+    "episode_id": "4b6d7e32b2056c2b250ee1571e4033f982adb608af744cfd31c5390bbdd1df44",
+    "narration": "Creating the Zustand store now."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:cur-sess-002:1",
+    "to": "episode:4b6d7e32b2056c2b250ee1571e4033f982adb608af744cfd31c5390bbdd1df44",
+    "relation": "governs",
+    "prov": {
+      "used_session": "cur-sess-002",
+      "used_decision": null,
+      "was_generated_by_session": "cur-sess-002",
+      "t_use": "2026-06-22T15:10:00Z",
+      "t_gen": "2026-06-22T15:10:52Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
+  },
+  {
+    "node": "binding",
+    "from": "decision:cur-sess-002:2",
+    "to": "episode:4b6d7e32b2056c2b250ee1571e4033f982adb608af744cfd31c5390bbdd1df44",
+    "relation": "produced",
+    "prov": {
+      "used_session": "cur-sess-002",
+      "used_decision": "decision:cur-sess-002:2",
+      "was_generated_by_session": "cur-sess-002",
+      "t_use": "2026-06-22T15:10:09Z",
+      "t_gen": "2026-06-22T15:10:52Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

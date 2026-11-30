@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T11:00:04Z"
+    "timestamp": "2026-06-22T11:00:04Z",
+    "stand": {
+      "kind": "request",
+      "words": "We should use Stripe instead of PayPal for the checkout integration."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "def5678",
       "branch": "feat/payments"
     },
-    "episode_id": "05edecd3835e7699baa29183276ba03358b1020702e2adf3453c08fad31b6336"
+    "episode_id": "05edecd3835e7699baa29183276ba03358b1020702e2adf3453c08fad31b6336",
+    "narration": "Understood. Applying the changes now."
   },
   {
     "node": "binding",

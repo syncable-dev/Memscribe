@@ -338,6 +338,7 @@ mod tests {
             diff: Diff::for_path("a.rs"),
             git: None,
             episode_id: "ep-42".into(),
+            narration: None,
         })
     }
 
@@ -382,6 +383,7 @@ mod tests {
             repo_identity: None,
             adr_key: None,
             governance: None,
+            stand: None,
         })
     }
 
@@ -606,6 +608,7 @@ mod tests {
             repo_identity: None,
             adr_key: None,
             governance: None,
+            stand: None,
         });
         let mut sink = MemDbSink::new(INGEST);
         sink.emit(&ban).unwrap();

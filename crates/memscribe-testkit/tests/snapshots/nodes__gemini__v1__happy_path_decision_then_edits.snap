@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T10:00:00Z"
+    "timestamp": "2026-06-22T10:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres instead of MySQL for the orders service. Update the config and the migration runner."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "9f1c0aa2b3",
       "branch": "main"
     },
-    "episode_id": "b78ab9a156d7d598f3543b766cf27bca39c9fd43bf73511518bcd4e57f2429a0"
+    "episode_id": "b78ab9a156d7d598f3543b766cf27bca39c9fd43bf73511518bcd4e57f2429a0",
+    "narration": "Good call. I'll switch the connection string to Postgres and update the migration runner to use the pg driver."
   },
   {
     "node": "episode",
@@ -95,7 +100,8 @@ expression: nodes
       "sha": "9f1c0aa2b3",
       "branch": "main"
     },
-    "episode_id": "9e53e5876500176fb220e30f1475ff32c5e3c551142ca14e0bc990ae1db855d6"
+    "episode_id": "9e53e5876500176fb220e30f1475ff32c5e3c551142ca14e0bc990ae1db855d6",
+    "narration": "Good call. I'll switch the connection string to Postgres and update the migration runner to use the pg driver."
   },
   {
     "node": "binding",

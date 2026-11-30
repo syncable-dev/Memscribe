@@ -7,6 +7,24 @@ expression: nodes
     "node": "conversation",
     "session_id": "zed-thread-002",
     "turn_range": {
+      "start": 1,
+      "end": 2
+    },
+    "text": "Should we add Redis for the cache layer?",
+    "markers": [],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/zed/v1/rejected_alternative.jsonl",
+        "byte_offset": 200,
+        "line_no": 2
+      }
+    ]
+  },
+  {
+    "node": "conversation",
+    "session_id": "zed-thread-002",
+    "turn_range": {
       "start": 3,
       "end": 4
     },
@@ -45,7 +63,12 @@ expression: nodes
       "end": 4
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T11:00:40Z"
+    "timestamp": "2026-06-22T11:00:40Z",
+    "stand": {
+      "kind": "approval",
+      "words": "Agreed, go with the in-process LRU.",
+      "replying_to": "We considered Redis but rejected it: the working set fits in process memory, so an in-process LRU is simpler. Not adding Redis."
+    }
   },
   {
     "node": "episode",
@@ -62,7 +85,23 @@ expression: nodes
       "sha": "f6e5d4c3b2a1",
       "branch": "feature/caching"
     },
-    "episode_id": "85b3f3ce6b9be9a870c5a8eace5734be2f128a4dea809c91faa590a31a7a3d5b"
+    "episode_id": "85b3f3ce6b9be9a870c5a8eace5734be2f128a4dea809c91faa590a31a7a3d5b",
+    "narration": "Done — added a bounded LRU."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:zed-thread-002:1",
+    "to": "episode:85b3f3ce6b9be9a870c5a8eace5734be2f128a4dea809c91faa590a31a7a3d5b",
+    "relation": "governs",
+    "prov": {
+      "used_session": "zed-thread-002",
+      "used_decision": null,
+      "was_generated_by_session": "zed-thread-002",
+      "t_use": "2026-06-22T11:00:04Z",
+      "t_gen": "2026-06-22T11:00:46Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

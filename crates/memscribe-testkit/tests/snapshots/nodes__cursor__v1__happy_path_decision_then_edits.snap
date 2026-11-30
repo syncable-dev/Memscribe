@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:01:10Z"
+    "timestamp": "2026-06-22T14:01:10Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres instead of MySQL for the orders service. Update the config and the connection module."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "9f2c1ad4b7e0",
       "branch": "main"
     },
-    "episode_id": "d47bc20d5db7fb6070d26165756dd148e877bcd96febb9232574f6edbf6ec037"
+    "episode_id": "d47bc20d5db7fb6070d26165756dd148e877bcd96febb9232574f6edbf6ec037",
+    "narration": "Good call — Postgres gives us better JSONB support. I'll switch the engine in the config and update the DSN in the connection module."
   },
   {
     "node": "episode",
@@ -95,7 +100,8 @@ expression: nodes
       "sha": "9f2c1ad4b7e0",
       "branch": "main"
     },
-    "episode_id": "6e0f5572a9ce7d0bd617a39c474ef009f7c3c70719d798309b21b470d5888f50"
+    "episode_id": "6e0f5572a9ce7d0bd617a39c474ef009f7c3c70719d798309b21b470d5888f50",
+    "narration": "Now updating the connection module."
   },
   {
     "node": "binding",

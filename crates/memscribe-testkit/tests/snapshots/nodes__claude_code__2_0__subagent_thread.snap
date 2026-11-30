@@ -91,7 +91,12 @@ expression: nodes
       "end": 5
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T17:00:05Z"
+    "timestamp": "2026-06-22T17:00:05Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's adopt tantivy as the search index backend in the indexer module.",
+      "replying_to": "Dispatching a search subagent to handle the indexer migration."
+    }
   },
   {
     "node": "episode",
@@ -108,7 +113,23 @@ expression: nodes
       "sha": "abcdefab12345678abcdefab12345678abcdefab",
       "branch": "main"
     },
-    "episode_id": "ecde881f1e7a645f74ddfe66f1cfbe262a0cf5cc157d85f65410ea79c370900e"
+    "episode_id": "ecde881f1e7a645f74ddfe66f1cfbe262a0cf5cc157d85f65410ea79c370900e",
+    "narration": "Swapping the indexer backend to tantivy."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:sess-main-008:1",
+    "to": "episode:ecde881f1e7a645f74ddfe66f1cfbe262a0cf5cc157d85f65410ea79c370900e",
+    "relation": "governs",
+    "prov": {
+      "used_session": "sess-main-008",
+      "used_decision": null,
+      "was_generated_by_session": "sess-main-008",
+      "t_use": "2026-06-22T17:00:00Z",
+      "t_gen": "2026-06-22T17:00:08.4Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

@@ -4,6 +4,24 @@ expression: nodes
 ---
 [
   {
+    "node": "decision",
+    "epitome": "Thanks, this looks good. The handler reads much cleaner now.",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 1,
+      "end": 2
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-06-22T18:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Thanks, this looks good. The handler reads much cleaner now."
+    }
+  },
+  {
     "node": "episode",
     "path": "src/handlers.ts",
     "diff": {
@@ -18,6 +36,22 @@ expression: nodes
       "sha": "7c0ffee1234500ab",
       "branch": "chore/tidy"
     },
-    "episode_id": "cd516b0bf77db4db8a50e2d52b09b29f5920b2c4227cd27a6653b80177ce78ee"
+    "episode_id": "cd516b0bf77db4db8a50e2d52b09b29f5920b2c4227cd27a6653b80177ce78ee",
+    "narration": "Sure, removing the unused import."
+  },
+  {
+    "node": "binding",
+    "from": "decision:vsc-sess-nomark:1",
+    "to": "episode:cd516b0bf77db4db8a50e2d52b09b29f5920b2c4227cd27a6653b80177ce78ee",
+    "relation": "produced",
+    "prov": {
+      "used_session": "vsc-sess-nomark",
+      "used_decision": "decision:vsc-sess-nomark:1",
+      "was_generated_by_session": "vsc-sess-nomark",
+      "t_use": "2026-06-22T18:00:00Z",
+      "t_gen": "2026-06-22T18:00:06Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   }
 ]

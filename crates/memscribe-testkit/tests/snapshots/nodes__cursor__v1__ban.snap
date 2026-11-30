@@ -52,7 +52,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T16:20:00Z"
+    "timestamp": "2026-06-22T16:20:00Z",
+    "stand": {
+      "kind": "rule",
+      "words": "We will never add a dependency on left-pad. Use the standard library padding instead, always."
+    }
   },
   {
     "node": "episode",
@@ -69,7 +73,8 @@ expression: nodes
       "sha": "a17de4490b22",
       "branch": "main"
     },
-    "episode_id": "c91c60a318d5d4d7b552f4cde429d542f10ec282629508007588fcacb301e6b2"
+    "episode_id": "c91c60a318d5d4d7b552f4cde429d542f10ec282629508007588fcacb301e6b2",
+    "narration": "Understood — no left-pad dependency, ever. I'll use String::repeat / format width specifiers for any padding we need."
   },
   {
     "node": "binding",

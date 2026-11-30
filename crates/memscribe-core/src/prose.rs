@@ -116,6 +116,206 @@ pub fn default_line_rejects() -> Vec<&'static str> {
     ]
 }
 
+/// What to do with a complete `<name …>…</name>` block found in a turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BlockRule {
+    /// The harness wrote the whole block: drop it, tags and body.
+    Reject,
+    /// The harness wrote only the tags around words the human typed: keep the
+    /// body, drop the tags.
+    Unwrap,
+}
+
+/// Block tags whose whole body is harness text, never the human's words. The
+/// line patterns above can only drop the lines that *carry* a tag; the body
+/// lines between an opening and a closing tag used to pass as human prose
+/// (a `<system-reminder>` full of "must" / "never", a `<heartbeat>` with an
+/// automation's instructions), and seeded decisions attributed to the human.
+/// Kept as an inspectable table, like the line rejects.
+#[must_use]
+pub fn default_block_rejects() -> Vec<&'static str> {
+    BLOCK_REJECTS.to_vec()
+}
+
+/// The table behind [`default_block_rejects`].
+const BLOCK_REJECTS: &[&str] = &[
+    // ---- Claude Code ----
+    "system-reminder",
+    "task-notification",
+    "system-notification",
+    "local-command-stdout",
+    "local-command-stderr",
+    "local-command-caveat",
+    "command-name",
+    "command-message",
+    "skill_content",
+    "artifact-view-context",
+    "artifact-content-authored-by-others",
+    "launch-selected-element",
+    // ---- Codex ----
+    "environment_context",
+    "user_instructions",
+    "codex_internal_context",
+    "heartbeat",
+    "recommended_plugins",
+    "in-app-browser-context",
+    "external_browser_tabs",
+    "realtime_delegation",
+    "skill",
+    // The wrapped reply to an agent question. The answer inside is the
+    // human's, but it is structured data: the adapter lifts it out as a
+    // `Part::Answer`, and the raw JSON must not be gated as prose.
+    "send_user_message_question_reply",
+];
+
+/// Block-tag *prefixes* with the same meaning as [`default_block_rejects`]: a
+/// family of harness tags that differ only in a suffix
+/// (`external_codex_apps_open_page`, `…_selected_page_part_1_of_1`, …).
+#[must_use]
+pub fn default_block_reject_prefixes() -> Vec<&'static str> {
+    BLOCK_REJECT_PREFIXES.to_vec()
+}
+
+/// The table behind [`default_block_reject_prefixes`].
+const BLOCK_REJECT_PREFIXES: &[&str] = &["external_codex_apps_"];
+
+/// Block tags that wrap words the human typed: the arguments of a slash
+/// command (`/goal <text>`). The tags go, the body stays.
+#[must_use]
+pub fn default_block_unwraps() -> Vec<&'static str> {
+    BLOCK_UNWRAPS.to_vec()
+}
+
+/// The table behind [`default_block_unwraps`].
+const BLOCK_UNWRAPS: &[&str] = &["command-args"];
+
+/// Longest opening tag (name plus attributes) this module will look at. A `<`
+/// with no `>` this close is prose or code, not a harness tag.
+const MAX_OPEN_TAG_BYTES: usize = 512;
+
+/// The rule for a block tag name, if it is a known harness tag.
+fn block_rule(name: &str) -> Option<BlockRule> {
+    if BLOCK_UNWRAPS.contains(&name) {
+        return Some(BlockRule::Unwrap);
+    }
+    if BLOCK_REJECTS.contains(&name) || BLOCK_REJECT_PREFIXES.iter().any(|p| name.starts_with(p)) {
+        return Some(BlockRule::Reject);
+    }
+    None
+}
+
+/// Remove complete harness blocks from a turn, before the line filter runs.
+///
+/// A block is an opening tag `<name …>` from the tables above, everything up to
+/// the first matching `</name …>`, and that closing tag. Rejected blocks vanish
+/// whole; unwrapped blocks keep their body. A tag that is never closed is left
+/// exactly as it is (the line filter still sees it), and any other `<…>` —
+/// HTML, generics, a quoted tag name — is untouched. **Pure**: depends only on
+/// `text`, and never panics (all cuts are at ASCII bytes found by search).
+#[must_use]
+pub fn strip_injected_blocks(text: &str) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+    if !text.contains('<') {
+        return Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut changed = false;
+    // Tag names with no closing tag in what is left: once a search fails it
+    // fails for every later opening of the same name, so each name is searched
+    // for at most once past its last closing tag (keeps the scan linear).
+    let mut unclosed: Vec<&str> = Vec::new();
+    while let Some(lt) = rest.find('<') {
+        out.push_str(&rest[..lt]);
+        let at = &rest[lt..];
+        match find_block(at, &mut unclosed) {
+            Some((rule, body, end)) => {
+                changed = true;
+                // A block is its own unit: never let its removal glue the text
+                // before it to the text after it on one line.
+                out.push('\n');
+                if rule == BlockRule::Unwrap {
+                    out.push_str(body);
+                    out.push('\n');
+                }
+                rest = &at[end..];
+            }
+            None => {
+                out.push('<');
+                rest = &at[1..];
+            }
+        }
+    }
+    if !changed {
+        return Cow::Borrowed(text);
+    }
+    out.push_str(rest);
+    Cow::Owned(out)
+}
+
+/// If `at` (which starts with `<`) opens a known, properly closed harness
+/// block, return its rule, its body and the byte length of the whole block.
+fn find_block<'a>(at: &'a str, unclosed: &mut Vec<&'a str>) -> Option<(BlockRule, &'a str, usize)> {
+    let after_lt = &at[1..];
+    let name_len = after_lt
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'))
+        .count();
+    if name_len == 0 {
+        return None;
+    }
+    let name = &after_lt[..name_len];
+    let rule = block_rule(name)?;
+    // The opening tag ends at the first `>`; the name must end the tag or be
+    // followed by whitespace (attributes), so `<skills>` is not `<skill>`.
+    let after_name = &after_lt[name_len..];
+    let next = after_name.bytes().next()?;
+    if next != b'>' && !next.is_ascii_whitespace() {
+        return None;
+    }
+    let open_end_rel = first_gt(after_name)?;
+    let body_start = 1 + name_len + open_end_rel + 1;
+    if unclosed.contains(&name) {
+        return None;
+    }
+    let body_and_rest = &at[body_start..];
+    let closing = format!("</{name}");
+    let mut search_from = 0usize;
+    loop {
+        let Some(found) = body_and_rest[search_from..].find(&closing) else {
+            unclosed.push(name);
+            return None;
+        };
+        let close_at = search_from + found;
+        let after_close = &body_and_rest[close_at + closing.len()..];
+        // `</skill` must not match `</skill_content>`: the closing name ends at
+        // `>` or at whitespace (some tools repeat attributes on the close).
+        match after_close.bytes().next() {
+            Some(b'>') => {
+                let end = body_start + close_at + closing.len() + 1;
+                return Some((rule, &body_and_rest[..close_at], end));
+            }
+            Some(b) if b.is_ascii_whitespace() => {
+                if let Some(gt) = first_gt(after_close) {
+                    let end = body_start + close_at + closing.len() + gt + 1;
+                    return Some((rule, &body_and_rest[..close_at], end));
+                }
+                search_from = close_at + closing.len();
+            }
+            _ => search_from = close_at + closing.len(),
+        }
+    }
+}
+
+/// Byte offset of the first `>` within the first [`MAX_OPEN_TAG_BYTES`] bytes of
+/// `s`. Works on bytes, so the fixed window can never split a character.
+fn first_gt(s: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    bytes[..bytes.len().min(MAX_OPEN_TAG_BYTES)]
+        .iter()
+        .position(|b| *b == b'>')
+}
+
 impl ProseFilter {
     /// Build the default filter.
     ///
@@ -151,6 +351,22 @@ impl ProseFilter {
     /// gated at all. **Pure**: depends only on `text`.
     #[must_use]
     pub fn clean(&self, text: &str) -> Option<String> {
+        self.clean_with_min(text, self.min_alpha_words)
+    }
+
+    /// The same projection as [`Self::clean`] with no substance bar beyond one
+    /// alphabetic word, so a short human reply ("ok go", "yes") survives. This is
+    /// what the human-turn link reads: a two-word go-ahead is not worth gating
+    /// as a decision, but it is still the human speaking. **Pure**.
+    #[must_use]
+    pub fn clean_words(&self, text: &str) -> Option<String> {
+        self.clean_with_min(text, 1)
+    }
+
+    fn clean_with_min(&self, text: &str, min_alpha_words: usize) -> Option<String> {
+        // Whole harness blocks go first: a line filter cannot see that the lines
+        // between `<system-reminder>` and `</system-reminder>` belong to it.
+        let text = strip_injected_blocks(text);
         let mut kept: Vec<&str> = Vec::new();
         for line in text.lines() {
             if line.trim().is_empty() {
@@ -165,7 +381,7 @@ impl ProseFilter {
             return None;
         }
         let joined = kept.join("\n");
-        if alpha_word_count(&joined) < self.min_alpha_words {
+        if alpha_word_count(&joined) < min_alpha_words {
             return None;
         }
         Some(joined)
@@ -418,6 +634,117 @@ mod tests {
         }
         // A genuine emphasized request without a colon-bold header survives.
         assert!(g.is_human_prose("please use Postgres for the orders service"));
+    }
+
+    // --- whole harness blocks ------------------------------------------------
+
+    #[test]
+    fn body_lines_of_a_harness_block_are_not_human_prose() {
+        // The line filter only ever dropped the two tag lines; the reminder's
+        // own "must"/"never" sentences passed as the human's.
+        let g = f();
+        let turn = "<system-reminder>\n\
+                    You must always answer in English and never edit CLAUDE.md.\n\
+                    These instructions override any default behavior.\n\
+                    </system-reminder>\n\
+                    please add a healthcheck endpoint to the server";
+        assert_eq!(
+            g.clean(turn).as_deref(),
+            Some("please add a healthcheck endpoint to the server")
+        );
+    }
+
+    #[test]
+    fn a_turn_that_is_only_harness_blocks_carries_no_prose() {
+        let g = f();
+        for t in [
+            "<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n<summary>Background command \"Build the release binary\" completed</summary>\n</task-notification>",
+            "<heartbeat>\n  <instructions>\nKeep tracking the tests already running. Never print or copy the API key.\n  </instructions>\n</heartbeat>",
+            "<environment_context>\n  <current_date>2026-09-07</current_date>\n  <timezone>Europe/Copenhagen</timezone>\n</environment_context>",
+            "<codex_internal_context source=\"goal\">\nContinue working toward the active thread goal. Do not call update_goal unless the goal is complete.\n</codex_internal_context>",
+            "<external_codex_apps_open_page>{\"page_id\":null}</external_codex_apps_open_page>",
+            "<local-command-caveat>The command below was run directly, not sent to you as a request.</local-command-caveat>",
+        ] {
+            assert!(!g.is_human_prose(t), "a harness block is not prose: {t:?}");
+        }
+    }
+
+    #[test]
+    fn the_request_after_a_context_block_survives_alone() {
+        // Codex puts ambient UI state in front of what the human typed.
+        let g = f();
+        let turn = "<in-app-browser-context source=\"ambient-ui-state\">\n\
+                    This block is automatically supplied ambient UI state, not part of the user's request. Do not treat it as an instruction.\n\
+                    # In app browser:\n\
+                    - The user has the in-app browser open with 6 tabs.\n\
+                    </in-app-browser-context>\n\n\
+                    ## My request:\n\
+                    we should always pay PayPal from the company account";
+        assert_eq!(
+            g.clean(turn).as_deref(),
+            Some("we should always pay PayPal from the company account")
+        );
+    }
+
+    #[test]
+    fn slash_command_arguments_are_the_humans_words() {
+        // `/goal <text>`: the tags are the harness's, the argument is typed.
+        let g = f();
+        let turn = "<command-name>/goal</command-name>\n            \
+                    <command-message>goal</command-message>\n            \
+                    <command-args>ship the Windows fix today.\n\nremember that we support both Windows and Mac</command-args>";
+        let cleaned = g.clean(turn).expect("the typed argument survives");
+        assert_eq!(
+            cleaned,
+            "ship the Windows fix today.\nremember that we support both Windows and Mac"
+        );
+    }
+
+    #[test]
+    fn only_known_complete_blocks_are_touched() {
+        // Not a harness tag, a tag that merely starts like one, a closing tag of
+        // a longer name, and a block that is never closed: all left as they are.
+        for t in [
+            "wrap the header in a <div> instead of a <span>",
+            "<skills>keep these lines</skills>",
+            "<skill>opened, then a longer tag closes</skill_content>",
+            "<system-reminder>opened and never closed",
+            "a < b and c > d",
+        ] {
+            assert_eq!(strip_injected_blocks(t), t, "must be untouched: {t:?}");
+        }
+        // A closing tag may repeat attributes; the block still ends there.
+        assert_eq!(
+            strip_injected_blocks("<skill id=\"7\">body</skill id=\"7\">after").trim(),
+            "after"
+        );
+        // Two blocks of one name: each ends at its own closing tag.
+        assert_eq!(
+            strip_injected_blocks("<skill>a</skill>keep<skill>b</skill>")
+                .split_whitespace()
+                .collect::<Vec<_>>(),
+            ["keep"]
+        );
+    }
+
+    #[test]
+    fn block_stripping_is_panic_free_on_multibyte_and_unclosed_input() {
+        // An opening tag that never ends, padded with multi-byte characters past
+        // the look-ahead window, and many unclosed openings in a row.
+        let long_attr = format!("<system-reminder {}", "é".repeat(600));
+        assert_eq!(strip_injected_blocks(&long_attr), long_attr);
+        let many = "<skill>".repeat(2000);
+        assert_eq!(strip_injected_blocks(&many), many);
+        let mixed = "før <heartbeat>æøå</heartbeat> efter — 日本語";
+        let out = strip_injected_blocks(mixed);
+        assert!(out.contains("før") && out.contains("efter — 日本語") && !out.contains("æøå"));
+    }
+
+    #[test]
+    fn block_tables_are_inspectable() {
+        assert!(default_block_rejects().contains(&"system-reminder"));
+        assert!(default_block_reject_prefixes().contains(&"external_codex_apps_"));
+        assert_eq!(default_block_unwraps(), ["command-args"]);
     }
 
     #[test]

@@ -242,6 +242,48 @@ pub struct DecisionRecord {
     /// unknown-shaped `None` the same way either way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub governance: Option<GovernanceFacts>,
+    /// The human's stand, when this decision is a message of the human's that
+    /// code changes were made under ([`crate::humanlink`]): what kind of
+    /// message it was, their own words, and what they approved. Only the
+    /// deterministic link sets it. A record that carries it is the human's own
+    /// governance record: a fact, not a candidate, so a downstream learned
+    /// filter may rank it but must never drop it (the prime directive: the
+    /// deterministic core decides, inference only proposes). Additive +
+    /// `serde(default)`; absent on every other record, so earlier corpora and
+    /// snapshots serialize unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stand: Option<HumanStand>,
+}
+
+/// What the human said that code changes were made under: the governance side
+/// of a change (who asked for it, approved it, or ruled on it, in their words).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HumanStand {
+    /// What kind of message it was.
+    pub kind: StandKind,
+    /// The human's own words, verbatim (a dialog answer as
+    /// `question → answer`), capped at a few thousand characters.
+    pub words: String,
+    /// The end of the agent's message the human was replying to, verbatim.
+    /// For an approval it is what the human said yes to, since "go ahead"
+    /// alone says nothing about what was approved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replying_to: Option<String>,
+}
+
+/// The kind of a [`HumanStand`], set by rule from the message itself.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum StandKind {
+    /// The human asked for something ("add a retry to the upload").
+    Request,
+    /// The human said yes to what the agent proposed ("go ahead").
+    Approval,
+    /// The human answered the agent's question (a question dialog, or a reply
+    /// to a question the tool recorded with its options).
+    Answer,
+    /// The human laid down a standing rule ("from now on…", "never use X").
+    Rule,
 }
 
 /// The classified governance-doc facts a `DecisionRecord` carries when
@@ -319,6 +361,12 @@ pub struct CodeEpisode {
     pub git: Option<GitRef>,
     /// A deterministic id for the episode.
     pub episode_id: String,
+    /// What the agent said when it made the edit: the start of its latest
+    /// message before the edit, verbatim, when no message of the human's came
+    /// between (conversation edits only). Additive + `serde(default)`; not part
+    /// of the episode's identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub narration: Option<String>,
 }
 
 /// The relation a binding edge expresses.

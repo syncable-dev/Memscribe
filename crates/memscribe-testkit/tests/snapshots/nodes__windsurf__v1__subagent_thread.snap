@@ -85,7 +85,12 @@ expression: nodes
       "end": 4
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T16:01:00Z"
+    "timestamp": "2026-06-22T16:01:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "In this sub-thread, use a streaming pull-parser for the ingest format instead of the buffered one.",
+      "replying_to": "Spawning a secondary Cascade thread to handle the parser rewrite."
+    }
   },
   {
     "node": "episode",
@@ -102,7 +107,23 @@ expression: nodes
       "sha": "d4d4d4d4",
       "branch": "main"
     },
-    "episode_id": "f533da28794dd44a3c1764002cdedff2302dc147d1bb2fbb075a3207fe902ed6"
+    "episode_id": "f533da28794dd44a3c1764002cdedff2302dc147d1bb2fbb075a3207fe902ed6",
+    "narration": "Rewriting the parser to a streaming pull-parser."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:ws-subagent-008:1",
+    "to": "episode:f533da28794dd44a3c1764002cdedff2302dc147d1bb2fbb075a3207fe902ed6",
+    "relation": "governs",
+    "prov": {
+      "used_session": "ws-subagent-008",
+      "used_decision": null,
+      "was_generated_by_session": "ws-subagent-008",
+      "t_use": "2026-06-22T16:00:00Z",
+      "t_gen": "2026-06-22T16:01:06Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

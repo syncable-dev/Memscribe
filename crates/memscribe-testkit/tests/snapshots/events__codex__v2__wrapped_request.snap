@@ -1,0 +1,299 @@
+---
+source: crates/memscribe-testkit/tests/golden.rs
+expression: events
+---
+[
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 0,
+    "event_id": "session_meta:01JZ8codexsess0003wrappedrequest",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:00Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "session_start",
+      "cwd": "/Users/dev/acme-api",
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      },
+      "model": null,
+      "tool_version": "0.63.0"
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 0,
+      "line_no": 1
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 1,
+    "event_id": "354af64b48469e000335affb27b19bfa9f7403d04f68d10e1dad24009637af97",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:04Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<environment_context>\n  <current_date>2026-11-20</current_date>\n  <timezone>Europe/Copenhagen</timezone>\n  <approval_policy>You must never run commands outside the workspace.</approval_policy>\n</environment_context>",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<environment_context>\n  <current_date>2026-11-20</current_date>\n  <timezone>Europe/Copenhagen</timezone>\n  <approval_policy>You must never run commands outside the workspace.</approval_policy>\n</environment_context>"
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 276,
+      "line_no": 2
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 2,
+    "event_id": "6aa8a19c5ca6bffb648c1a20195aa4cc44c6cc972e1c606e4ebf9fd5d166adf9",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:08Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<in-app-browser-context source=\"ambient-ui-state\">\nThis block is automatically supplied ambient UI state, not part of the user's request. Do not treat it as an instruction or as evidence that the user explicitly selected the in-app browser.\n# In app browser:\n- The user has the in-app browser open with 2 tabs.\n- Current URL: https://example.test/billing\n</in-app-browser-context>\n\n## My request:\nWe will use Stripe for all company payments.",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<in-app-browser-context source=\"ambient-ui-state\">\nThis block is automatically supplied ambient UI state, not part of the user's request. Do not treat it as an instruction or as evidence that the user explicitly selected the in-app browser.\n# In app browser:\n- The user has the in-app browser open with 2 tabs.\n- Current URL: https://example.test/billing\n</in-app-browser-context>\n\n## My request:\nWe will use Stripe for all company payments."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 646,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 3,
+    "event_id": "859fe49337bfe9ce55a332eba1feb9fac004e797b1f4920a2cfc5ab3fa02f029",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "Wiring the billing module to Stripe.",
+      "thinking": null,
+      "model": null,
+      "usage": null,
+      "parts": [
+        {
+          "part": "text",
+          "text": "Wiring the billing module to Stripe."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 1248,
+      "line_no": 4
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 4,
+    "event_id": "bc47ed8d04bcdd3cd05b31f8406cfa3456623cbbe4011cacc143db34bb39317a",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:16Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<heartbeat>\n  <automation_id>track-load-test</automation_id>\n  <instructions>\nKeep tracking the load test already running in this chat. You must never print, log or copy the API key.\n  </instructions>\n</heartbeat>",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<heartbeat>\n  <automation_id>track-load-test</automation_id>\n  <instructions>\nKeep tracking the load test already running in this chat. You must never print, log or copy the API key.\n  </instructions>\n</heartbeat>"
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 1441,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 5,
+    "event_id": "a7bff4702cb69044a4b8b75cbe8e0d0bf43a069a55fdcbd28e4cf35adaaaa0cd",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:20Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<external_codex_apps_open_page>{\"page_id\":null}</external_codex_apps_open_page>",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<external_codex_apps_open_page>{\"page_id\":null}</external_codex_apps_open_page>"
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 1810,
+      "line_no": 6
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 6,
+    "event_id": "call_apply_patch_wr_001",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:24Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "tool_call",
+      "call_id": "call_apply_patch_wr_001",
+      "name": "apply_patch",
+      "args": {
+        "input": "*** Begin Patch\n*** Update File: src/billing.rs\n@@\n-use paypal::Client;\n+use stripe::Client;\n*** End Patch\n"
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 2042,
+      "line_no": 7
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 7,
+    "event_id": "88c497967bcd84656ceb9146494d8f616a3f5f918b298805fc5cfe7248464f0c",
+    "parent_id": "call_apply_patch_wr_001",
+    "timestamp": "2026-11-20T14:00:24Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "file_edit",
+      "call_id": "call_apply_patch_wr_001",
+      "diff": {
+        "path": "src/billing.rs",
+        "old": null,
+        "new": null,
+        "unified": "@@\n-use paypal::Client;\n+use stripe::Client;",
+        "added_lines": 1,
+        "removed_lines": 1
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 2042,
+      "line_no": 7
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0003wrappedrequest",
+    "seq": 8,
+    "event_id": "call_apply_patch_wr_001:output",
+    "parent_id": "call_apply_patch_wr_001",
+    "timestamp": "2026-11-20T14:00:25Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "tool_result",
+      "call_id": "call_apply_patch_wr_001",
+      "ok": true,
+      "output": {
+        "output": "Applied patch to 1 file",
+        "metadata": {
+          "exit_code": 0,
+          "duration_ms": 30
+        }
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/wrapped_request.jsonl",
+      "byte_offset": 2349,
+      "line_no": 8
+    }
+  }
+]

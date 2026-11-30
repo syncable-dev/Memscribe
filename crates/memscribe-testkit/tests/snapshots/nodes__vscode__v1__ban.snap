@@ -46,7 +46,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T12:00:00Z"
+    "timestamp": "2026-06-22T12:00:00Z",
+    "stand": {
+      "kind": "rule",
+      "words": "We will never add a dependency on left-pad. Roll our own padding helper."
+    }
   },
   {
     "node": "episode",
@@ -63,7 +67,8 @@ expression: nodes
       "sha": "0011223344556677",
       "branch": "main"
     },
-    "episode_id": "954d592eada689aae0fc35bb3a3f90af3683538ddf8702df0217ad551780c6cb"
+    "episode_id": "954d592eada689aae0fc35bb3a3f90af3683538ddf8702df0217ad551780c6cb",
+    "narration": "Understood — no left-pad. I'll add a tiny internal pad() utility."
   },
   {
     "node": "binding",

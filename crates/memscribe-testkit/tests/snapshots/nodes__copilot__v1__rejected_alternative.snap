@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T11:00:08Z"
+    "timestamp": "2026-06-22T11:00:08Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Stripe instead of PayPal for the payment provider."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "f00dcafe1234",
       "branch": "feat/payments"
     },
-    "episode_id": "1b351df7a9cbcdd0092f44ca28904f99a89922befd9cf2866ff41502e8d29bb7"
+    "episode_id": "1b351df7a9cbcdd0092f44ca28904f99a89922befd9cf2866ff41502e8d29bb7",
+    "narration": "Understood. I'll wire up the Stripe SDK and drop the PayPal client."
   },
   {
     "node": "binding",

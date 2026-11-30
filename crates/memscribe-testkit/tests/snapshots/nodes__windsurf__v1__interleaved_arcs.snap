@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T09:00:00Z"
+    "timestamp": "2026-06-22T09:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres for the orders store. Update the connection module."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "9a65631e5fe454bd1e5ed915512eb086e84dc7ee48207ff53fcd22cee0f28ec1"
+    "episode_id": "9a65631e5fe454bd1e5ed915512eb086e84dc7ee48207ff53fcd22cee0f28ec1",
+    "narration": "Switching the orders store to a single Postgres client in the db module."
   },
   {
     "node": "conversation",
@@ -113,7 +118,12 @@ expression: nodes
       "end": 7
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T09:05:00Z"
+    "timestamp": "2026-06-22T09:05:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Now switch to a bounded connection pool in the same db module instead of a single client.",
+      "replying_to": "Switching the orders store to a single Postgres client in the db module."
+    }
   },
   {
     "node": "decision",
@@ -145,7 +155,8 @@ expression: nodes
       "sha": "a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "9289a5389a026e4fb6f6a82cc75a4917a87dc177f90c6579d3029bde6242b31b"
+    "episode_id": "9289a5389a026e4fb6f6a82cc75a4917a87dc177f90c6579d3029bde6242b31b",
+    "narration": "Re-editing the db module to use a bounded pool and adding a pool config."
   },
   {
     "node": "episode",
@@ -162,7 +173,8 @@ expression: nodes
       "sha": "a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "1c18b8b452594de5894de4b02910d46c73c16ef98a18c64ba95d622c8b3a10d7"
+    "episode_id": "1c18b8b452594de5894de4b02910d46c73c16ef98a18c64ba95d622c8b3a10d7",
+    "narration": "Re-editing the db module to use a bounded pool and adding a pool config."
   },
   {
     "node": "binding",
@@ -181,6 +193,48 @@ expression: nodes
   },
   {
     "node": "binding",
+    "from": "decision:ws-interleaved-005:6",
+    "to": "episode:1c18b8b452594de5894de4b02910d46c73c16ef98a18c64ba95d622c8b3a10d7",
+    "relation": "produced",
+    "prov": {
+      "used_session": "ws-interleaved-005",
+      "used_decision": "decision:ws-interleaved-005:6",
+      "was_generated_by_session": "ws-interleaved-005",
+      "t_use": "2026-06-22T09:05:00Z",
+      "t_gen": "2026-06-22T09:05:06Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": {
+      "support": 0.2,
+      "confidence": 0.5,
+      "lift": 1.25,
+      "phi": 0.166667,
+      "p": 0.709388
+    }
+  },
+  {
+    "node": "binding",
+    "from": "decision:ws-interleaved-005:6",
+    "to": "episode:9289a5389a026e4fb6f6a82cc75a4917a87dc177f90c6579d3029bde6242b31b",
+    "relation": "produced",
+    "prov": {
+      "used_session": "ws-interleaved-005",
+      "used_decision": "decision:ws-interleaved-005:6",
+      "was_generated_by_session": "ws-interleaved-005",
+      "t_use": "2026-06-22T09:05:00Z",
+      "t_gen": "2026-06-22T09:05:06Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": {
+      "support": 0.2,
+      "confidence": 0.5,
+      "lift": 0.833333,
+      "phi": -0.166667,
+      "p": 0.709388
+    }
+  },
+  {
+    "node": "binding",
     "from": "decision:ws-interleaved-005:7",
     "to": "episode:1c18b8b452594de5894de4b02910d46c73c16ef98a18c64ba95d622c8b3a10d7",
     "relation": "produced",
@@ -193,11 +247,11 @@ expression: nodes
     },
     "fact_status": "deterministically_derived",
     "correlation": {
-      "support": 0.333333,
+      "support": 0.2,
       "confidence": 0.5,
-      "lift": 1.5,
-      "phi": 0.5,
-      "p": 0.386476
+      "lift": 1.25,
+      "phi": 0.166667,
+      "p": 0.709388
     }
   },
   {
@@ -214,11 +268,11 @@ expression: nodes
     },
     "fact_status": "deterministically_derived",
     "correlation": {
-      "support": 0.333333,
+      "support": 0.2,
       "confidence": 0.5,
-      "lift": 0.75,
-      "phi": -0.5,
-      "p": 0.386476
+      "lift": 0.833333,
+      "phi": -0.166667,
+      "p": 0.709388
     }
   }
 ]

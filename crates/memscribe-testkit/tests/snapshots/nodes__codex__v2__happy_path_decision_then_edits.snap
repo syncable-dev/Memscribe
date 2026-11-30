@@ -61,7 +61,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:00:05.12Z"
+    "timestamp": "2026-06-22T14:00:05.12Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres instead of MySQL for the persistence layer. Swap the driver and the connection URL."
+    }
   },
   {
     "node": "episode",
@@ -78,7 +82,8 @@ expression: nodes
       "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
       "branch": "feat/storage-layer"
     },
-    "episode_id": "117c5fd3325566f8c4f87cea69685e577e5404c958202234ed3dd286dc2d7012"
+    "episode_id": "117c5fd3325566f8c4f87cea69685e577e5404c958202234ed3dd286dc2d7012",
+    "narration": "Switching to Postgres. I'll update Cargo.toml and the database module."
   },
   {
     "node": "episode",
@@ -95,7 +100,8 @@ expression: nodes
       "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
       "branch": "feat/storage-layer"
     },
-    "episode_id": "0992089b822a803ecddbe1a0c4bd5e88206b9295597038b97162add8a3e653c5"
+    "episode_id": "0992089b822a803ecddbe1a0c4bd5e88206b9295597038b97162add8a3e653c5",
+    "narration": "Switching to Postgres. I'll update Cargo.toml and the database module."
   },
   {
     "node": "binding",

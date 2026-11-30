@@ -71,7 +71,12 @@ expression: nodes
       "end": 4
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:11:30Z"
+    "timestamp": "2026-06-22T15:11:30Z",
+    "stand": {
+      "kind": "approval",
+      "words": "Agreed, do not add Memcached. Wire up Redis.",
+      "replying_to": "I considered Memcached, but we already run Redis for the queue, so I'll reuse Redis and skip Memcached to avoid a second dependency."
+    }
   },
   {
     "node": "episode",
@@ -88,7 +93,23 @@ expression: nodes
       "sha": "1b2d44aa",
       "branch": "feature/cache"
     },
-    "episode_id": "13a96ab757242797f8dd50af223260bbb9267d27980e7c1ee7dcaea74f169a85"
+    "episode_id": "13a96ab757242797f8dd50af223260bbb9267d27980e7c1ee7dcaea74f169a85",
+    "narration": "Wiring Redis as the session store."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:ws-reject-002:1",
+    "to": "episode:13a96ab757242797f8dd50af223260bbb9267d27980e7c1ee7dcaea74f169a85",
+    "relation": "governs",
+    "prov": {
+      "used_session": "ws-reject-002",
+      "used_decision": null,
+      "was_generated_by_session": "ws-reject-002",
+      "t_use": "2026-06-22T15:10:00Z",
+      "t_gen": "2026-06-22T15:11:40Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

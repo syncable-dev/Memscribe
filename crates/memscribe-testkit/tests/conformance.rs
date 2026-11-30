@@ -781,16 +781,33 @@ fn subagent_thread_is_captured_and_bound_within_one_session() {
                 b.prov.used_session, b.prov.was_generated_by_session,
                 "{tool} {case}: a subagent binding must stay within a single session"
             );
-            assert_eq!(
-                b.prov.used_decision.as_ref(),
-                Some(&b.from),
-                "{tool} {case}: the subagent edit must bind to an observed decision"
-            );
+            if b.from.as_str().starts_with("decision:") {
+                assert_eq!(
+                    b.prov.used_decision.as_ref(),
+                    Some(&b.from),
+                    "{tool} {case}: a decision binding must name the decision it used"
+                );
+            } else {
+                // The human-turn link's context: the human's own turn, named by
+                // its conversation span, never passed off as a decision.
+                assert!(
+                    b.from.as_str().starts_with("conversation:") && b.prov.used_decision.is_none(),
+                    "{tool} {case}: a non-decision binding must come from a human turn, got {}",
+                    b.from
+                );
+            }
             assert!(
                 b.prov.is_temporally_valid(),
                 "{tool} {case}: subagent binding violated t_use <= t_gen"
             );
         }
+        assert!(
+            bindings
+                .iter()
+                .any(|b| b.relation == memscribe_core::Relation::Produced
+                    && b.prov.used_decision.as_ref() == Some(&b.from)),
+            "{tool} {case}: the subagent edit must bind to an observed decision"
+        );
 
         // Session separation, pinned per tool. Cursor reads each composer as its
         // own session, so the subagent thread is kept DISTINCT — "attributed, not
@@ -816,9 +833,12 @@ fn subagent_thread_is_captured_and_bound_within_one_session() {
 
 // ---------------------------------------------------------------------------
 // no_commitment_marker — a turn with no commitment marker, followed by an edit.
-// The invariant: 0 Conversation nodes and 0 Decision nodes are elevated (the gate
-// did not fire), but the edit episode is STILL present, and the verbatim user
-// turn is still retained at the event layer (losslessness below the gate).
+// The invariant: no gate marker fires and the gate seeds no Decision, the edit
+// episode is STILL present, and the verbatim user turn is still retained at the
+// event layer (losslessness below the gate). The human's request is what the
+// edit was made under, so the human-turn link makes it the human's governance
+// record: one Decision carrying a stand (the human's words, kind by rule),
+// attributed to the human, and every binding comes from it.
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -831,22 +851,57 @@ fn no_commitment_marker_elevates_nothing_but_keeps_the_edit() {
         };
         let shape = Shape::of(&nodes);
 
-        assert_eq!(
-            shape.conversations, 0,
-            "{tool} {case}: an unmarked turn must not elevate a Conversation node"
-        );
-        assert_eq!(
-            shape.decisions, 0,
-            "{tool} {case}: an unmarked turn must not elevate a Decision node"
-        );
         assert!(
             shape.episodes >= 1,
             "{tool} {case}: the edit episode must still be present despite no marker"
         );
-        // With no decision to govern it, the lone edit produces no binding.
+        let mut records = Vec::new();
+        for n in &nodes {
+            match n {
+                PreparedNode::Conversation(c) => assert!(
+                    c.markers.is_empty(),
+                    "{tool} {case}: no gate marker may fire on an unmarked turn"
+                ),
+                PreparedNode::Decision(d) => {
+                    let stand = d.stand.as_ref().unwrap_or_else(|| {
+                        panic!(
+                            "{tool} {case}: an unmarked turn seeds no gated Decision, got {:?}",
+                            d.epitome
+                        )
+                    });
+                    assert!(
+                        d.decided_by.is_none(),
+                        "{tool} {case}: the record is the human's"
+                    );
+                    assert!(
+                        !stand.words.is_empty(),
+                        "{tool} {case}: the record keeps the words"
+                    );
+                    records.push(format!("decision:{}", d.source_span.start));
+                }
+                _ => {}
+            }
+        }
         assert_eq!(
-            shape.bindings, 0,
-            "{tool} {case}: an unbound edit must not fabricate a binding"
+            records.len(),
+            1,
+            "{tool} {case}: one human request, one governance record"
+        );
+        for n in &nodes {
+            if let PreparedNode::Binding(b) = n {
+                assert!(
+                    b.from.as_str().starts_with("decision:")
+                        && b.from
+                            .as_str()
+                            .ends_with(&format!(":{}", &records[0]["decision:".len()..])),
+                    "{tool} {case}: an unmarked edit links only to the human's request, got {}",
+                    b.from
+                );
+            }
+        }
+        assert!(
+            shape.bindings <= shape.episodes,
+            "{tool} {case}: at most one link per edit"
         );
 
         // Losslessness below the gate: the verbatim user turn is still retained as

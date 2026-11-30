@@ -1,0 +1,375 @@
+---
+source: crates/memscribe-testkit/tests/golden.rs
+expression: events
+---
+[
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 0,
+    "event_id": "session_meta:01JZ8codexsess0002questionreply",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:00Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "session_start",
+      "cwd": "/Users/dev/acme-api",
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      },
+      "model": null,
+      "tool_version": "0.63.0"
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 0,
+      "line_no": 1
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 1,
+    "event_id": "ef333045745ba2aa5732b495d27784517580a25adc48c716a35baecb2f901f6a",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:04Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "Move the orders service off the in-memory store.",
+      "parts": [
+        {
+          "part": "text",
+          "text": "Move the orders service off the in-memory store."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 275,
+      "line_no": 2
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 2,
+    "event_id": "837c4d8bfb963677ca43d97024cfac782d6e7e1c9780f9c513e5486d0b93549c",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:08Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "I need one thing from you before I start.",
+      "thinking": null,
+      "model": null,
+      "usage": null,
+      "parts": [
+        {
+          "part": "text",
+          "text": "I need one thing from you before I start."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 474,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 3,
+    "event_id": "call_q1",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:09Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "tool_call",
+      "call_id": "call_q1",
+      "name": "request_user_input_async",
+      "args": {
+        "questions": [
+          "Which database should the orders service use?",
+          "Can you open the confirmation link in the same browser?"
+        ]
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 672,
+      "line_no": 4
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 4,
+    "event_id": "73b517bf019f41ee74eed1a495ad7dae9e36b337ad266c1085499297a0e49c14",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<send_user_message_question_reply>\n[{\"questionItemId\":\"[\\\"request_user_input_async\\\",\\\"call_q1\\\",0]\",\"question\":\"Which database should the orders service use?\",\"answer\":\"We will use Postgres for the orders service.\"},{\"questionItemId\":\"[\\\"request_user_input_async\\\",\\\"call_q1\\\",1]\",\"question\":\"Can you open the confirmation link in the same browser?\",\"answer\":\"I opened it\"}]\n</send_user_message_question_reply>",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<send_user_message_question_reply>\n[{\"questionItemId\":\"[\\\"request_user_input_async\\\",\\\"call_q1\\\",0]\",\"question\":\"Which database should the orders service use?\",\"answer\":\"We will use Postgres for the orders service.\"},{\"questionItemId\":\"[\\\"request_user_input_async\\\",\\\"call_q1\\\",1]\",\"question\":\"Can you open the confirmation link in the same browser?\",\"answer\":\"I opened it\"}]\n</send_user_message_question_reply>"
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 969,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 5,
+    "event_id": "f25efbcb12850b634f8bd5544e2563e24f42241ebc4b38895ac18cf078bfd129",
+    "parent_id": "73b517bf019f41ee74eed1a495ad7dae9e36b337ad266c1085499297a0e49c14",
+    "timestamp": "2026-11-20T14:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "answer",
+          "question": "Which database should the orders service use?",
+          "options": [],
+          "answers": [
+            "We will use Postgres for the orders service."
+          ]
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 969,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 6,
+    "event_id": "7412555c44820fe0cf3784205e516d2c26b58ce5d636e96116c14164514a3c61",
+    "parent_id": "73b517bf019f41ee74eed1a495ad7dae9e36b337ad266c1085499297a0e49c14",
+    "timestamp": "2026-11-20T14:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "answer",
+          "question": "Can you open the confirmation link in the same browser?",
+          "options": [],
+          "answers": [
+            "I opened it"
+          ]
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 969,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 7,
+    "event_id": "9eb0bfd1bcc19b5e09d596952cba3078e278e6b172d90b5a6ce0d777d426587a",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:16Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "Thanks.",
+      "thinking": null,
+      "model": null,
+      "usage": null,
+      "parts": [
+        {
+          "part": "text",
+          "text": "Thanks."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 1573,
+      "line_no": 6
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 8,
+    "event_id": "call_apply_patch_qr_001",
+    "parent_id": null,
+    "timestamp": "2026-11-20T14:00:20Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "tool_call",
+      "call_id": "call_apply_patch_qr_001",
+      "name": "apply_patch",
+      "args": {
+        "input": "*** Begin Patch\n*** Update File: src/db.rs\n@@\n-let store = MemoryStore::new();\n+let store = PgStore::connect(url).await?;\n*** End Patch\n"
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 1737,
+      "line_no": 7
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 9,
+    "event_id": "08a5e917de3eb9cd7ca1443fe035d41fc7a1477d4a2769133a91f2735d3b04b0",
+    "parent_id": "call_apply_patch_qr_001",
+    "timestamp": "2026-11-20T14:00:20Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "file_edit",
+      "call_id": "call_apply_patch_qr_001",
+      "diff": {
+        "path": "src/db.rs",
+        "old": null,
+        "new": null,
+        "unified": "@@\n-let store = MemoryStore::new();\n+let store = PgStore::connect(url).await?;",
+        "added_lines": 1,
+        "removed_lines": 1
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 1737,
+      "line_no": 7
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "seq": 10,
+    "event_id": "call_apply_patch_qr_001:output",
+    "parent_id": "call_apply_patch_qr_001",
+    "timestamp": "2026-11-20T14:00:21Z",
+    "project": {
+      "cwd": "/Users/dev/acme-api",
+      "repo_root": null,
+      "git": {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+        "branch": "feat/storage"
+      }
+    },
+    "kind": {
+      "event": "tool_result",
+      "call_id": "call_apply_patch_qr_001",
+      "ok": true,
+      "output": {
+        "output": "Applied patch to 1 file",
+        "metadata": {
+          "exit_code": 0,
+          "duration_ms": 30
+        }
+      }
+    },
+    "provenance": {
+      "file": "fixtures/codex/v2/question_reply.jsonl",
+      "byte_offset": 2073,
+      "line_no": 8
+    }
+  }
+]

@@ -7,6 +7,24 @@ expression: nodes
     "node": "conversation",
     "session_id": "zed-thread-007",
     "turn_range": {
+      "start": 1,
+      "end": 2
+    },
+    "text": "Let's plan the storage layer for the catalog.",
+    "markers": [],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/zed/v1/rewind_compaction.jsonl",
+        "byte_offset": 191,
+        "line_no": 2
+      }
+    ]
+  },
+  {
+    "node": "conversation",
+    "session_id": "zed-thread-007",
+    "turn_range": {
       "start": 2,
       "end": 3
     },
@@ -51,7 +69,11 @@ expression: nodes
       "end": 3
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:01:00Z"
+    "timestamp": "2026-06-22T15:01:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Use MongoDB for the catalog store. Wire up the document client."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +90,8 @@ expression: nodes
       "sha": "c3c3c3c3c3c3",
       "branch": "main"
     },
-    "episode_id": "6927b2901b199f3b1412003a562ec90467c9f38425ca7713bd347eca0596d26e"
+    "episode_id": "6927b2901b199f3b1412003a562ec90467c9f38425ca7713bd347eca0596d26e",
+    "narration": "Setting up the MongoDB document client."
   },
   {
     "node": "conversation",
@@ -122,7 +145,12 @@ expression: nodes
       "end": 7
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:10:00Z"
+    "timestamp": "2026-06-22T15:10:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "On reflection, use Postgres with JSONB for the catalog store instead of MongoDB.",
+      "replying_to": "Setting up the MongoDB document client."
+    }
   },
   {
     "node": "episode",
@@ -139,7 +167,23 @@ expression: nodes
       "sha": "c3c3c3c3c3c3",
       "branch": "main"
     },
-    "episode_id": "01e79cdccefd6a005798b094ba43a3bdde90ca842e7d9176a2cc7e366f65cffa"
+    "episode_id": "01e79cdccefd6a005798b094ba43a3bdde90ca842e7d9176a2cc7e366f65cffa",
+    "narration": "Replacing the store with a Postgres JSONB client."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:zed-thread-007:1",
+    "to": "episode:6927b2901b199f3b1412003a562ec90467c9f38425ca7713bd347eca0596d26e",
+    "relation": "governs",
+    "prov": {
+      "used_session": "zed-thread-007",
+      "used_decision": null,
+      "was_generated_by_session": "zed-thread-007",
+      "t_use": "2026-06-22T15:00:00Z",
+      "t_gen": "2026-06-22T15:01:03Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",

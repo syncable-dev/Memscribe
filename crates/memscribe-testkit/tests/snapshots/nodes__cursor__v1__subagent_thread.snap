@@ -91,7 +91,11 @@ expression: nodes
       "end": 5
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T21:00:15Z"
+    "timestamp": "2026-06-22T21:00:15Z",
+    "stand": {
+      "kind": "request",
+      "words": "Use a dedicated worker module: extract the email send loop into src/worker/email.rs and spawn it from main."
+    }
   },
   {
     "node": "decision",
@@ -123,7 +127,8 @@ expression: nodes
       "sha": "18293a4b5c6d",
       "branch": "feat/worker-split"
     },
-    "episode_id": "e6835b14c7ae0755fa66f2753782cf6d7f7b973a6f9c2f7df9124e3c4e8e6d04"
+    "episode_id": "e6835b14c7ae0755fa66f2753782cf6d7f7b973a6f9c2f7df9124e3c4e8e6d04",
+    "narration": "Extracting the send loop into a worker module and spawning it from main."
   },
   {
     "node": "episode",
@@ -140,7 +145,50 @@ expression: nodes
       "sha": "18293a4b5c6d",
       "branch": "feat/worker-split"
     },
-    "episode_id": "1529b870d85b811d0ef6f634949a51de72b1052ae056c65f97c860143e9836a7"
+    "episode_id": "1529b870d85b811d0ef6f634949a51de72b1052ae056c65f97c860143e9836a7",
+    "narration": "Extracting the send loop into a worker module and spawning it from main."
+  },
+  {
+    "node": "binding",
+    "from": "decision:cur-sess-008b:4",
+    "to": "episode:1529b870d85b811d0ef6f634949a51de72b1052ae056c65f97c860143e9836a7",
+    "relation": "produced",
+    "prov": {
+      "used_session": "cur-sess-008b",
+      "used_decision": "decision:cur-sess-008b:4",
+      "was_generated_by_session": "cur-sess-008b",
+      "t_use": "2026-06-22T21:00:15Z",
+      "t_gen": "2026-06-22T21:00:22Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": {
+      "support": 0.25,
+      "confidence": 0.5,
+      "lift": 1.0,
+      "phi": 0.0,
+      "p": 1.0
+    }
+  },
+  {
+    "node": "binding",
+    "from": "decision:cur-sess-008b:4",
+    "to": "episode:e6835b14c7ae0755fa66f2753782cf6d7f7b973a6f9c2f7df9124e3c4e8e6d04",
+    "relation": "produced",
+    "prov": {
+      "used_session": "cur-sess-008b",
+      "used_decision": "decision:cur-sess-008b:4",
+      "was_generated_by_session": "cur-sess-008b",
+      "t_use": "2026-06-22T21:00:15Z",
+      "t_gen": "2026-06-22T21:00:22Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": {
+      "support": 0.25,
+      "confidence": 0.5,
+      "lift": 1.0,
+      "phi": 0.0,
+      "p": 1.0
+    }
   },
   {
     "node": "binding",
@@ -156,7 +204,7 @@ expression: nodes
     },
     "fact_status": "deterministically_derived",
     "correlation": {
-      "support": 0.5,
+      "support": 0.25,
       "confidence": 0.5,
       "lift": 1.0,
       "phi": 0.0,
@@ -177,7 +225,7 @@ expression: nodes
     },
     "fact_status": "deterministically_derived",
     "correlation": {
-      "support": 0.5,
+      "support": 0.25,
       "confidence": 0.5,
       "lift": 1.0,
       "phi": 0.0,

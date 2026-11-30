@@ -6,9 +6,17 @@
 //! `t_use ≤ t_gen`. A binding recorded from the deterministic stream is
 //! [`FactStatus::DeterministicallyDerived`]. An episode with no preceding
 //! decision produces no spurious binding.
+//!
+//! In a session the segmenter ran the human-turn link over
+//! ([`crate::humanlink`]), that pass considers the agent's decisions only, and
+//! the human side comes from [`Segmentation::human_links`]: a `Produced` edge
+//! from the turn the change was made under, and `Governs` edges from the rest
+//! of its context set.
 
-use crate::node::{BindingEdge, CorrelationTuple, FactStatus, NodeId, ProvRecord, Relation};
-use crate::segmenter::Segmentation;
+use crate::node::{
+    BindingEdge, CorrelationTuple, DecisionOrigin, FactStatus, NodeId, ProvRecord, Relation,
+};
+use crate::segmenter::{HumanLink, LinkedTurn, Segmentation};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -53,12 +61,24 @@ impl Binder for DefaultBinder {
             // or compacted out (`superseded_by` set) no longer governs current
             // edits, so it is skipped — the binding falls through to the most
             // recent *non-superseded* preceding decision instead (§8.2).
+            //
+            // In a session the human-turn link ran over, the human's decisions
+            // are linked by that rule (below), so this pass links the agent's
+            // decisions only: newest-of-anyone let the agent's sentence win over
+            // the human's request in most changes.
+            let human_side_linked = seg.linked_sessions.contains(&ep.session_id);
             let mut best: Option<&crate::segmenter::DecisionCandidate> = None;
             for dec in &seg.decisions {
                 if dec.session_id != ep.session_id {
                     continue;
                 }
                 if dec.record.superseded_by.is_some() {
+                    continue;
+                }
+                if human_side_linked
+                    && dec.record.decided_by.is_none()
+                    && dec.record.origin == DecisionOrigin::Conversation
+                {
                     continue;
                 }
                 if dec.timestamp > ep.timestamp {
@@ -100,14 +120,56 @@ impl Binder for DefaultBinder {
             });
         }
 
+        // The human side (crate::humanlink): the turn the change was made under
+        // produced it. The rest of the context set governs it: background the
+        // change was made in, which a consumer must not count as a decision the
+        // change carried out (MemCortex walks `Produced`/`DerivedFrom` for a
+        // decision's implementing arc, never `Governs` to an episode).
+        let paths: HashMap<&NodeId, &PathBuf> = seg
+            .episodes
+            .iter()
+            .map(|e| (&e.node_id, &e.episode.path))
+            .collect();
+        let mut context_edges = Vec::new();
+        for hl in &seg.human_links {
+            let Some(path) = paths.get(&hl.episode) else {
+                continue;
+            };
+            arcs.push((hl.governing.node_id.clone(), (*path).clone()));
+            edges.push(human_edge(hl, &hl.governing, Relation::Produced));
+            for c in &hl.context {
+                context_edges.push(human_edge(hl, c, Relation::Governs));
+            }
+        }
+
         // Second pass: compute each edge's correlation tuple from the batch-wide
         // co-occurrence contingency table (§6/§8.8). `correlation` stays `None`
         // below the minimal-support threshold ("when computable").
         attach_correlations(&mut edges, &arcs);
+        edges.extend(context_edges);
 
         // Deterministic ordering, independent of episode/decision discovery order.
         edges.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.to.cmp(&b.to)));
         edges
+    }
+}
+
+/// The edge from a linked human turn to the episode it governs. `t_use` is the
+/// turn's time, never later than the episode's (`t_use ≤ t_gen`).
+fn human_edge(hl: &HumanLink, turn: &LinkedTurn, relation: Relation) -> BindingEdge {
+    BindingEdge {
+        from: turn.node_id.clone(),
+        to: hl.episode.clone(),
+        relation,
+        prov: ProvRecord {
+            used_session: hl.session_id.clone(),
+            used_decision: turn.is_decision.then(|| turn.node_id.clone()),
+            was_generated_by_session: hl.session_id.clone(),
+            t_use: turn.timestamp.min(hl.episode_timestamp),
+            t_gen: hl.episode_timestamp,
+        },
+        fact_status: FactStatus::DeterministicallyDerived,
+        correlation: None,
     }
 }
 
@@ -279,6 +341,7 @@ mod tests {
                 repo_identity: None,
                 adr_key: None,
                 governance: None,
+                stand: None,
             },
             node_id: NodeId::new(id),
             turn_seq,
@@ -299,6 +362,7 @@ mod tests {
                 diff: Diff::for_path(path),
                 git: None,
                 episode_id: id.to_string(),
+                narration: None,
             },
             node_id: NodeId::new(format!("episode:{id}")),
             seq,
@@ -315,6 +379,8 @@ mod tests {
         // preceding decision, not the older one.
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![
                 decision("dec:A", "s1", 1, 10),
                 decision("dec:B", "s1", 3, 30),
@@ -335,6 +401,8 @@ mod tests {
     fn multi_edit_one_decision_n_episodes_n_bindings() {
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![decision("dec:A", "s1", 1, 10)],
             episodes: vec![
                 episode("e1", "s1", 2, 20, "a.rs"),
@@ -351,6 +419,8 @@ mod tests {
     fn no_decision_no_spurious_binding() {
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![],
             episodes: vec![episode("e1", "s1", 2, 20, "a.rs")],
         };
@@ -365,6 +435,8 @@ mod tests {
         // to B, never to the superseded A.
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![
                 superseded(decision("dec:A", "s1", 1, 10), "rewind:s1:2"),
                 decision("dec:B", "s1", 5, 50),
@@ -380,6 +452,8 @@ mod tests {
     fn only_superseded_decision_yields_no_binding() {
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![superseded(decision("dec:A", "s1", 1, 10), "rewind:s1:2")],
             episodes: vec![episode("e1", "s1", 6, 60, "a.rs")],
         };
@@ -394,6 +468,8 @@ mod tests {
         // which touch the same path. Correlation must be Some and in-range.
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![decision("dec:A", "s1", 1, 10)],
             episodes: vec![
                 episode("e1", "s1", 2, 20, "auth.rs"),
@@ -426,6 +502,8 @@ mod tests {
         // A lone decision→episode arc has support 1 < threshold → no correlation.
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![decision("dec:A", "s1", 1, 10)],
             episodes: vec![episode("e1", "s1", 2, 20, "a.rs")],
         };
@@ -438,6 +516,8 @@ mod tests {
     fn correlation_is_deterministic_across_runs() {
         let seg = Segmentation {
             conversations: vec![],
+            human_links: vec![],
+            linked_sessions: Default::default(),
             decisions: vec![
                 decision("dec:A", "s1", 1, 10),
                 decision("dec:B", "s1", 5, 50),

@@ -23,6 +23,7 @@ pub mod error;
 pub mod gate;
 pub mod gitcommit;
 pub mod governance_doc;
+pub mod humanlink;
 pub mod intent;
 pub mod languageness;
 pub mod model;
@@ -58,14 +59,17 @@ pub use model::{
 };
 pub use node::{
     BindingEdge, CheckRef, CodeEpisode, CommitmentMarker, ConversationSpan, CorrelationTuple,
-    DecisionOrigin, DecisionRecord, FactStatus, GovernanceFacts, MarkerCategory, NodeId, Opt,
-    PreparedNode, ProvRecord, Relation, ScopeNode,
+    DecisionOrigin, DecisionRecord, FactStatus, GovernanceFacts, HumanStand, MarkerCategory,
+    NodeId, Opt, PreparedNode, ProvRecord, Relation, ScopeNode, StandKind,
 };
 pub use nodeprep::{DefaultNodePrep, NodePrep};
 pub use pipeline::DefaultPipeline;
 pub use polarity::{analyze_polarity, Polarity};
 pub use prose::ProseFilter;
 pub use redact::Redactor;
-pub use segmenter::{DecisionCandidate, DefaultSegmenter, EpisodeRecord, Segmentation, Segmenter};
+pub use segmenter::{
+    DecisionCandidate, DefaultSegmenter, EpisodeRecord, HumanLink, LinkedTurn, Segmentation,
+    Segmenter,
+};
 pub use sink::{Sink, VecSink};
 pub use speechact::is_decisional_act;

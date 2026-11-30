@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T09:00:00Z"
+    "timestamp": "2026-06-22T09:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use Postgres for the orders store. Update the connection module and the schema."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "a1a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "931069dd1718c8c61609b0e97b3f3eaf3441e987f38b65ed9aacf96e2a9bf5e6"
+    "episode_id": "931069dd1718c8c61609b0e97b3f3eaf3441e987f38b65ed9aacf96e2a9bf5e6",
+    "narration": "Switching the orders store to Postgres now."
   },
   {
     "node": "episode",
@@ -85,7 +90,8 @@ expression: nodes
       "sha": "a1a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "6a95432062f10904dce08fbfbf6c5f709a5084bcd3b43b6c1302889b08678b52"
+    "episode_id": "6a95432062f10904dce08fbfbf6c5f709a5084bcd3b43b6c1302889b08678b52",
+    "narration": "Switching the orders store to Postgres now."
   },
   {
     "node": "conversation",
@@ -130,7 +136,12 @@ expression: nodes
       "end": 10
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T09:05:00Z"
+    "timestamp": "2026-06-22T09:05:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Now switch to a bounded connection pool in the same db module instead of a single client.",
+      "replying_to": "Switching the orders store to Postgres now."
+    }
   },
   {
     "node": "episode",
@@ -147,7 +158,8 @@ expression: nodes
       "sha": "a1a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "83fc8ad09cfae229f6e8ddf1429a02ee6d14cf50c9ab015f639e97b9718750c8"
+    "episode_id": "83fc8ad09cfae229f6e8ddf1429a02ee6d14cf50c9ab015f639e97b9718750c8",
+    "narration": "Adding a bounded pool to db.rs and a new pool config."
   },
   {
     "node": "episode",
@@ -164,7 +176,8 @@ expression: nodes
       "sha": "a1a1a1a1a1",
       "branch": "main"
     },
-    "episode_id": "a628c0fb5fc9081b6d99e8cc6f7ea896565d08a8d43e5dec50d85fb2d04fffe0"
+    "episode_id": "a628c0fb5fc9081b6d99e8cc6f7ea896565d08a8d43e5dec50d85fb2d04fffe0",
+    "narration": "Adding a bounded pool to db.rs and a new pool config."
   },
   {
     "node": "binding",

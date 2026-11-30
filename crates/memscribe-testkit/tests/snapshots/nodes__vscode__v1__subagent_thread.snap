@@ -52,7 +52,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T17:00:00Z"
+    "timestamp": "2026-06-22T17:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use a dedicated background worker for the email queue. Extract the send loop into a worker module."
+    }
   },
   {
     "node": "decision",
@@ -84,7 +88,8 @@ expression: nodes
       "sha": "0fed1cba98765432",
       "branch": "feat/worker-split"
     },
-    "episode_id": "2e8a5e0a771552f8bad2036bf6c6341514fda7c3c42fb31b41d07a4544ebf57b"
+    "episode_id": "2e8a5e0a771552f8bad2036bf6c6341514fda7c3c42fb31b41d07a4544ebf57b",
+    "narration": "Extracting the send loop into a dedicated worker module."
   },
   {
     "node": "conversation",
@@ -129,7 +134,12 @@ expression: nodes
       "end": 6
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T17:00:20Z"
+    "timestamp": "2026-06-22T17:00:20Z",
+    "stand": {
+      "kind": "request",
+      "words": "Within this worker thread, let's use exponential backoff for failed sends. Add a retry helper.",
+      "replying_to": "Extracting the send loop into a dedicated worker module."
+    }
   },
   {
     "node": "episode",
@@ -146,7 +156,23 @@ expression: nodes
       "sha": "0fed1cba98765432",
       "branch": "feat/worker-split"
     },
-    "episode_id": "8eece3d8697fde8019ab70f318a32d84e8652cdbfec3e9c45322e16dedfc50c8"
+    "episode_id": "8eece3d8697fde8019ab70f318a32d84e8652cdbfec3e9c45322e16dedfc50c8",
+    "narration": "Adding an exponential-backoff retry helper to the worker thread."
+  },
+  {
+    "node": "binding",
+    "from": "decision:vsc-sess-sub:1",
+    "to": "episode:2e8a5e0a771552f8bad2036bf6c6341514fda7c3c42fb31b41d07a4544ebf57b",
+    "relation": "produced",
+    "prov": {
+      "used_session": "vsc-sess-sub",
+      "used_decision": "decision:vsc-sess-sub:1",
+      "was_generated_by_session": "vsc-sess-sub",
+      "t_use": "2026-06-22T17:00:00Z",
+      "t_gen": "2026-06-22T17:00:07Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
   },
   {
     "node": "binding",
@@ -161,7 +187,34 @@ expression: nodes
       "t_gen": "2026-06-22T17:00:07Z"
     },
     "fact_status": "deterministically_derived",
-    "correlation": null
+    "correlation": {
+      "support": 0.25,
+      "confidence": 0.5,
+      "lift": 1.0,
+      "phi": 0.0,
+      "p": 1.0
+    }
+  },
+  {
+    "node": "binding",
+    "from": "decision:vsc-sess-sub:2",
+    "to": "episode:8eece3d8697fde8019ab70f318a32d84e8652cdbfec3e9c45322e16dedfc50c8",
+    "relation": "produced",
+    "prov": {
+      "used_session": "vsc-sess-sub",
+      "used_decision": "decision:vsc-sess-sub:2",
+      "was_generated_by_session": "vsc-sess-sub",
+      "t_use": "2026-06-22T17:00:07Z",
+      "t_gen": "2026-06-22T17:00:27Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": {
+      "support": 0.25,
+      "confidence": 0.5,
+      "lift": 1.0,
+      "phi": 0.0,
+      "p": 1.0
+    }
   },
   {
     "node": "binding",

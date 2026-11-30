@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T19:00:07Z"
+    "timestamp": "2026-06-22T19:00:07Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's rename the HttpClient type to ApiClient everywhere. Use ApiClient as the canonical name across the codebase."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "f60718293a4b",
       "branch": "feat/rename-client"
     },
-    "episode_id": "188c2124fa01d7e7257dad062d98755bc98e305a0fa1bb679eecf369854c1e46"
+    "episode_id": "188c2124fa01d7e7257dad062d98755bc98e305a0fa1bb679eecf369854c1e46",
+    "narration": "Renaming HttpClient to ApiClient across client.rs, handlers.rs, and main.rs in one change."
   },
   {
     "node": "episode",
@@ -85,7 +90,8 @@ expression: nodes
       "sha": "f60718293a4b",
       "branch": "feat/rename-client"
     },
-    "episode_id": "4891323b455c8c3cd735d086f0ab6dfec12f6b1624752d6be92eec7992a7758f"
+    "episode_id": "4891323b455c8c3cd735d086f0ab6dfec12f6b1624752d6be92eec7992a7758f",
+    "narration": "Renaming HttpClient to ApiClient across client.rs, handlers.rs, and main.rs in one change."
   },
   {
     "node": "episode",
@@ -102,7 +108,8 @@ expression: nodes
       "sha": "f60718293a4b",
       "branch": "feat/rename-client"
     },
-    "episode_id": "aa7cff9cb3c19cc5924c6c7d05983c3a42dfc2d25a96743b23d92494f08bef85"
+    "episode_id": "aa7cff9cb3c19cc5924c6c7d05983c3a42dfc2d25a96743b23d92494f08bef85",
+    "narration": "Renaming HttpClient to ApiClient across client.rs, handlers.rs, and main.rs in one change."
   },
   {
     "node": "binding",

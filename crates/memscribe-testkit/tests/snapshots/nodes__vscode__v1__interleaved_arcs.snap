@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:00:00Z"
+    "timestamp": "2026-06-22T14:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use JWT for session auth. Wire it into the auth module and the middleware."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "aa11bb22cc33dd44",
       "branch": "feat/auth-pivot"
     },
-    "episode_id": "7a88b1a43b51e094fdd6dea0ca1bd06ead8293c0b11b1571b03cc63c5c3f743c"
+    "episode_id": "7a88b1a43b51e094fdd6dea0ca1bd06ead8293c0b11b1571b03cc63c5c3f743c",
+    "narration": "Switching session auth to JWT in the auth module and middleware."
   },
   {
     "node": "episode",
@@ -85,7 +90,8 @@ expression: nodes
       "sha": "aa11bb22cc33dd44",
       "branch": "feat/auth-pivot"
     },
-    "episode_id": "16b5aba4fbadcc373776446aa09792329871994e4360d0e133f66d471254f525"
+    "episode_id": "16b5aba4fbadcc373776446aa09792329871994e4360d0e133f66d471254f525",
+    "narration": "Applying the middleware change for JWT."
   },
   {
     "node": "conversation",
@@ -135,7 +141,12 @@ expression: nodes
       "end": 9
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:01:00Z"
+    "timestamp": "2026-06-22T14:01:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Now let's use argon2 for password hashing. Update the auth module and the user model.",
+      "replying_to": "Applying the middleware change for JWT."
+    }
   },
   {
     "node": "episode",
@@ -152,7 +163,8 @@ expression: nodes
       "sha": "aa11bb22cc33dd44",
       "branch": "feat/auth-pivot"
     },
-    "episode_id": "a0a3eb6f0047cf200e87a0f61df2ce203e4d1b384047291358d7b7c554d18cf7"
+    "episode_id": "a0a3eb6f0047cf200e87a0f61df2ce203e4d1b384047291358d7b7c554d18cf7",
+    "narration": "Switching password hashing to argon2 in the auth module and user model."
   },
   {
     "node": "episode",
@@ -169,7 +181,8 @@ expression: nodes
       "sha": "aa11bb22cc33dd44",
       "branch": "feat/auth-pivot"
     },
-    "episode_id": "0cf59ba97497c478d4823cd6b015a8ab13d87afa6cfa0f8abb4aa864102f1bb8"
+    "episode_id": "0cf59ba97497c478d4823cd6b015a8ab13d87afa6cfa0f8abb4aa864102f1bb8",
+    "narration": "Updating the user model to hash with argon2."
   },
   {
     "node": "binding",

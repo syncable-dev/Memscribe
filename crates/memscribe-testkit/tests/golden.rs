@@ -23,15 +23,18 @@ use insta::assert_json_snapshot;
 use memscribe_core::SourceKind;
 use memscribe_testkit::golden::{discover_cases, fixtures_dir, GoldenCase};
 use memscribe_testkit::{parse_events, prepare_nodes};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// The stable, machine-independent path we feed the pipeline so provenance and
 /// any path-derived ids are identical on every machine.
 fn relative_input_path(case: &GoldenCase) -> PathBuf {
-    Path::new("fixtures")
-        .join(&case.tool)
-        .join(&case.version)
-        .join(format!("{}.jsonl", case.case))
+    // Built as one string with `/`: `Path::join` uses the platform separator, and
+    // a `fixtures\claude_code\…` provenance path would never match a snapshot
+    // recorded on Linux or macOS.
+    PathBuf::from(format!(
+        "fixtures/{}/{}/{}.jsonl",
+        case.tool, case.version, case.case
+    ))
 }
 
 /// Resolve the tool slug to a [`SourceKind`], skipping any fixture directory

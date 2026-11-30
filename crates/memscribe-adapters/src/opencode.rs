@@ -473,6 +473,18 @@ mod tests {
     use super::*;
     use memscribe_core::SourceLocation;
 
+    /// `discover` reads the real process environment (`OPENCODE_DB`,
+    /// `XDG_DATA_HOME`), which is shared by every test thread. Each test that
+    /// sets or clears one of them holds this lock for its whole body; without
+    /// it one test sees another's variable and fails at random.
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn env_guard() -> std::sync::MutexGuard<'static, ()> {
+        ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     fn parse_all(lines: &[&str]) -> (Vec<CaptureEvent>, ParseCtx) {
         let adapter = OpenCodeAdapter;
         let mut ctx = ParseCtx::new();
@@ -490,6 +502,7 @@ mod tests {
 
     #[test]
     fn discover_prefers_opencode_db_env_override_when_absolute() {
+        let _env = env_guard();
         let tmp = tempfile::tempdir().unwrap();
         let custom = tmp.path().join("custom.db");
         std::fs::write(&custom, b"").unwrap();
@@ -508,6 +521,7 @@ mod tests {
 
     #[test]
     fn discover_ignores_memory_db_override() {
+        let _env = env_guard();
         std::env::set_var("OPENCODE_DB", ":memory:");
         let tmp = tempfile::tempdir().unwrap();
         let db = tmp.path().join(".local/share/opencode/opencode.db");
@@ -528,6 +542,7 @@ mod tests {
 
     #[test]
     fn discover_is_uniform_across_platforms_via_xdg_data_home() {
+        let _env = env_guard();
         // xdg-basedir does NOT special-case macOS/Windows; confirm the
         // adapter honors XDG_DATA_HOME the same way on every OS.
         let tmp = tempfile::tempdir().unwrap();
@@ -550,6 +565,7 @@ mod tests {
 
     #[test]
     fn discover_falls_back_to_dot_local_share() {
+        let _env = env_guard();
         let tmp = tempfile::tempdir().unwrap();
         let db = tmp.path().join(".local/share/opencode/opencode.db");
         std::fs::create_dir_all(db.parent().unwrap()).unwrap();

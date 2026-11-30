@@ -13,6 +13,15 @@
 //! [`EventKind::ToolCall`]; a user record with a `tool_result` block emits an
 //! [`EventKind::UserTurn`] plus an [`EventKind::ToolResult`]; an edit record's
 //! top-level `toolUseResult.structuredPatch` emits an [`EventKind::FileEdit`].
+//!
+//! Whose words a user-role record holds is read from the tool's own flags, never
+//! guessed from the text: a record flagged `isMeta` / `isCompactSummary` is the
+//! harness speaking and stays an [`EventKind::Unknown`]; a `queued_command`
+//! attachment with a human origin is a message typed while the agent worked and
+//! becomes an [`EventKind::UserTurn`]; a question-dialog result
+//! (`toolUseResult.questions` + `answers`) emits one more
+//! [`EventKind::UserTurn`] per answered question, carrying a [`Part::Answer`].
+//!
 //! Every event for one record shares that record's `uuid` lineage; secondary
 //! events derive a deterministic id from `uuid` + a stable discriminator so they
 //! never collide. The whole record is deduplicated once, on its `uuid`.
@@ -234,8 +243,41 @@ fn parse_record(
     }
 
     match rec_type {
+        // A user-role record the harness wrote (injected skill text, a hook's
+        // feedback, an image reference, a compaction summary) is not a turn of
+        // the human: keep it lossless, under the record's own uuid so the DAG
+        // stays whole, but never as a `UserTurn`.
+        "user" if harness_user_kind(value).is_some() => {
+            let raw_type = harness_user_kind(value).unwrap_or("user").to_string();
+            events.push(util::mk_event(
+                SOURCE,
+                ctx,
+                raw,
+                uuid.clone(),
+                parent_uuid,
+                ts,
+                EventKind::Unknown {
+                    raw_type,
+                    raw: value.clone(),
+                },
+            ));
+        }
         "user" => parse_turn(raw, ctx, value, &uuid, parent_uuid, ts, false, &mut events),
         "assistant" => parse_turn(raw, ctx, value, &uuid, parent_uuid, ts, true, &mut events),
+        // What the human typed while the agent was working is recorded as a
+        // queued-command attachment, not as a `user` record: it is a turn.
+        "attachment" => match queued_human_turn(value) {
+            Some((text, parts)) => events.push(util::mk_event(
+                SOURCE,
+                ctx,
+                raw,
+                uuid.clone(),
+                parent_uuid,
+                ts,
+                EventKind::UserTurn { text, parts },
+            )),
+            None => events.push(util::unknown_event(SOURCE, ctx, raw, value.clone())),
+        },
         "summary" | "file-history-snapshot" | "system" => {
             // Recognized container records we do not normalize into a turn:
             // keep them lossless as Unknown (a summary explicitly maps to
@@ -248,6 +290,172 @@ fn parse_record(
     }
 
     events
+}
+
+/// The `raw_type` for a `user` record that the harness wrote, or `None` when the
+/// record is (or may carry) something else.
+///
+/// Claude Code flags these itself: `isMeta` (skill bodies, hook feedback,
+/// "another session sent …", image references, resume prompts) and
+/// `isCompactSummary` (the model-written summary that replaces history after a
+/// compaction). The flag is the only certain signal — the text of such a record
+/// reads like instructions and used to be gated as the human's own. A flagged
+/// record that also carries a tool result or an edit is left to the normal path
+/// so none of that is lost.
+fn harness_user_kind(value: &serde_json::Value) -> Option<&'static str> {
+    let flag = |k: &str| value.get(k).and_then(serde_json::Value::as_bool) == Some(true);
+    let kind = if flag("isCompactSummary") {
+        "user_compact_summary"
+    } else if flag("isMeta") {
+        "user_meta"
+    } else {
+        return None;
+    };
+    if value.get("toolUseResult").is_some() {
+        return None;
+    }
+    let has_tool_result = value
+        .get("message")
+        .and_then(|m| m.get("content"))
+        .and_then(|c| c.as_array())
+        .is_some_and(|blocks| {
+            blocks
+                .iter()
+                .any(|b| b.get("type").and_then(|v| v.as_str()) == Some("tool_result"))
+        });
+    if has_tool_result {
+        return None;
+    }
+    Some(kind)
+}
+
+/// The text and parts of a message the human typed while the agent was working.
+///
+/// Claude Code records it as `{"type":"attachment","attachment":{"type":
+/// "queued_command","prompt":…,"origin":{"kind":"human"}}}` and shows it to the
+/// model inside a system reminder; it never becomes a `user` record. Only a
+/// queued command the tool itself marks as the human's is taken: background-task
+/// notifications and messages from other agent sessions use the same record
+/// with a different origin.
+fn queued_human_turn(value: &serde_json::Value) -> Option<(String, Vec<Part>)> {
+    let att = value.get("attachment")?;
+    if att.get("type").and_then(|v| v.as_str()) != Some("queued_command") {
+        return None;
+    }
+    let origin = att.get("origin");
+    let origin_kind = origin
+        .and_then(|o| o.get("kind"))
+        .or(origin)
+        .and_then(|v| v.as_str());
+    let human = match origin_kind {
+        Some(kind) => kind == "human",
+        // Older records carry no origin; `humanTurn` is the same statement.
+        None => att.get("humanTurn").and_then(serde_json::Value::as_bool) == Some(true),
+    };
+    if !human {
+        return None;
+    }
+    let mut text = String::new();
+    let mut parts: Vec<Part> = Vec::new();
+    match att.get("prompt")? {
+        serde_json::Value::String(s) => {
+            push_text(&mut text, s);
+            parts.push(Part::Text { text: s.clone() });
+        }
+        serde_json::Value::Array(blocks) => {
+            for block in blocks {
+                match block.get("type").and_then(|v| v.as_str()).unwrap_or("") {
+                    "text" => {
+                        let t = block.get("text").and_then(|v| v.as_str()).unwrap_or("");
+                        push_text(&mut text, t);
+                        parts.push(Part::Text {
+                            text: t.to_string(),
+                        });
+                    }
+                    "image" => parts.push(Part::Image {
+                        media_type: block
+                            .get("source")
+                            .and_then(|s| s.get("media_type"))
+                            .and_then(|v| v.as_str())
+                            .map(str::to_string),
+                    }),
+                    _ => parts.push(Part::Other { raw: block.clone() }),
+                }
+            }
+        }
+        _ => return None,
+    }
+    Some((text, parts))
+}
+
+/// The structured answers in a question-dialog result: one [`Part::Answer`] per
+/// answered question, in source order.
+///
+/// When the agent asks through `AskUserQuestion`, what the human picked comes
+/// back as a tool result; the record's top-level `toolUseResult` holds the
+/// questions (with the offered option labels) and the answers. Both must be
+/// present — `answers` alone is not enough to know this is that dialog.
+fn answer_parts(value: &serde_json::Value) -> Vec<Part> {
+    let Some(tur) = value.get("toolUseResult") else {
+        return Vec::new();
+    };
+    let (Some(answers), Some(questions)) = (
+        tur.get("answers").and_then(|v| v.as_object()),
+        tur.get("questions").and_then(|v| v.as_array()),
+    ) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (question, answer) in answers {
+        let asked = questions
+            .iter()
+            .find(|q| q.get("question").and_then(|v| v.as_str()) == Some(question.as_str()));
+        let options: Vec<String> = asked
+            .and_then(|q| q.get("options"))
+            .and_then(|v| v.as_array())
+            .map(|opts| {
+                opts.iter()
+                    .filter_map(|o| o.get("label").and_then(|v| v.as_str()))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let multi = asked
+            .and_then(|q| q.get("multiSelect"))
+            .and_then(serde_json::Value::as_bool)
+            == Some(true);
+        let given: Vec<String> = match answer {
+            serde_json::Value::String(s) => split_multi_select(s, &options, multi),
+            serde_json::Value::Array(items) => items
+                .iter()
+                .filter_map(|v| v.as_str())
+                .map(str::to_string)
+                .collect(),
+            _ => Vec::new(),
+        };
+        if given.iter().all(|a| a.trim().is_empty()) {
+            continue;
+        }
+        out.push(Part::Answer {
+            question: question.clone(),
+            options,
+            answers: given,
+        });
+    }
+    out
+}
+
+/// A multi-select answer recorded as one `", "`-joined string is split back into
+/// its option labels — only when the question allowed several picks, the string
+/// is not itself a label, and every piece is one. Anything else stays whole.
+fn split_multi_select(answer: &str, options: &[String], multi: bool) -> Vec<String> {
+    if multi && !options.iter().any(|o| o == answer) {
+        let pieces: Vec<&str> = answer.split(", ").collect();
+        if pieces.len() > 1 && pieces.iter().all(|p| options.iter().any(|o| o == p)) {
+            return pieces.into_iter().map(str::to_string).collect();
+        }
+    }
+    vec![answer.to_string()]
 }
 
 /// Whether a record type can open a session (only the dialogue records carry the
@@ -448,6 +656,27 @@ fn parse_turn(
             ts,
             edit,
         ));
+    }
+
+    // A question-dialog result: each answered question is a turn of the human —
+    // their answer, which was never typed as turn text. One turn per answer, so
+    // each has its own `seq` and a consumer that keys a decision by its turn can
+    // tell two answers from one dialog apart.
+    if !is_assistant {
+        for (idx, answer) in answer_parts(value).into_iter().enumerate() {
+            events.push(util::mk_event(
+                SOURCE,
+                ctx,
+                raw,
+                derived_id(uuid, "answer", idx),
+                Some(uuid.to_string()),
+                ts,
+                EventKind::UserTurn {
+                    text: String::new(),
+                    parts: vec![answer],
+                },
+            ));
+        }
     }
 }
 
@@ -931,6 +1160,287 @@ mod tests {
                 assert_eq!(call_id.as_deref(), Some("call_z"));
             }
             other => panic!("expected file_edit, got {other:?}"),
+        }
+    }
+
+    // --- whose words a user-role record holds --------------------------------
+
+    const OPEN: &str = r#"{"type":"user","uuid":"u1","parentUuid":null,"timestamp":"2026-06-22T10:00:00Z","sessionId":"s1","cwd":"/repo","version":"2.1.300","message":{"role":"user","content":"go"}}"#;
+    const ASK: &str = r#"{"type":"assistant","uuid":"a1","parentUuid":"u1","timestamp":"2026-06-22T10:00:01Z","sessionId":"s1","message":{"role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"call_q","name":"AskUserQuestion","input":{"questions":[{"question":"How should graceful stop be triggered on Windows?","header":"Stop","multiSelect":false,"options":[{"label":"CTRL_BREAK (Recommended)","description":"Listen for ctrl_break next to ctrl_c."},{"label":"Named event object","description":"A named kernel event."}]}]}}]}}"#;
+    const ANSWERED: &str = r#"{"type":"user","uuid":"u2","parentUuid":"a1","timestamp":"2026-06-22T10:00:09Z","sessionId":"s1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_q","content":"Your questions have been answered: \"How should graceful stop be triggered on Windows?\"=\"CTRL_BREAK (Recommended)\". You can now continue with these answers in mind."}]},"toolUseResult":{"questions":[{"question":"How should graceful stop be triggered on Windows?","header":"Stop","options":[{"label":"CTRL_BREAK (Recommended)","description":"Listen for ctrl_break next to ctrl_c."},{"label":"Named event object","description":"A named kernel event."}],"multiSelect":false}],"answers":{"How should graceful stop be triggered on Windows?":"CTRL_BREAK (Recommended)"}}}"#;
+
+    #[test]
+    fn harness_written_user_records_are_not_user_turns() {
+        // A skill body and a compaction summary: user-role, flagged by the tool.
+        // Both read like instructions from the human; neither is.
+        let meta = r#"{"type":"user","uuid":"m1","parentUuid":"u1","isMeta":true,"timestamp":"2026-06-22T10:00:01Z","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: /skills/x\nYou must always run the checks and never skip the hooks."}]}}"#;
+        let summary = r#"{"type":"user","uuid":"c1","parentUuid":"m1","isCompactSummary":true,"isVisibleInTranscriptOnly":true,"timestamp":"2026-06-22T10:00:02Z","sessionId":"s1","message":{"role":"user","content":"This session is being continued from a previous conversation. The user decided we will never push without approval."}}"#;
+        let evs = parse_all(&[OPEN, meta, summary]);
+        assert_eq!(
+            tags(&evs),
+            vec!["session_start", "user_turn", "unknown", "unknown"]
+        );
+        match (&evs[2].kind, &evs[3].kind) {
+            (EventKind::Unknown { raw_type: a, raw }, EventKind::Unknown { raw_type: b, .. }) => {
+                assert_eq!(a, "user_meta");
+                assert_eq!(b, "user_compact_summary");
+                // Lossless: the whole record is still there.
+                assert_eq!(raw.get("uuid").and_then(|v| v.as_str()), Some("m1"));
+            }
+            other => panic!("expected two unknowns, got {other:?}"),
+        }
+        // The event keeps the record's own uuid, so children still resolve.
+        assert_eq!(evs[2].event_id, "m1");
+        assert_eq!(evs[3].parent_id.as_deref(), Some("m1"));
+    }
+
+    #[test]
+    fn a_flagged_record_that_carries_a_tool_result_keeps_the_normal_path() {
+        let rec = r#"{"type":"user","uuid":"m2","parentUuid":"u1","isMeta":true,"timestamp":"2026-06-22T10:00:01Z","sessionId":"s1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":"ok"}]}}"#;
+        let evs = parse_all(&[OPEN, rec]);
+        assert_eq!(
+            tags(&evs),
+            vec!["session_start", "user_turn", "user_turn", "tool_result"]
+        );
+    }
+
+    #[test]
+    fn a_message_typed_while_the_agent_worked_is_a_user_turn() {
+        let typed = r#"{"type":"attachment","uuid":"q1","parentUuid":"u1","timestamp":"2026-06-22T10:00:05Z","sessionId":"s1","attachment":{"type":"queued_command","prompt":"You need to use the 1.2.20 build, not 1.2.19.","commandMode":"prompt","origin":{"kind":"human"},"humanTurn":true}}"#;
+        // The same record type also carries messages that are not the human's.
+        let peer = r#"{"type":"attachment","uuid":"q2","parentUuid":"q1","timestamp":"2026-06-22T10:00:06Z","sessionId":"s1","attachment":{"type":"queued_command","prompt":"Another session finished the build.","commandMode":"prompt","origin":{"kind":"peer"}}}"#;
+        let task = r#"{"type":"attachment","uuid":"q3","parentUuid":"q2","timestamp":"2026-06-22T10:00:07Z","sessionId":"s1","attachment":{"type":"queued_command","prompt":"<task-notification>\n<status>completed</status>\n</task-notification>","commandMode":"task-notification","origin":{"kind":"task-notification"}}}"#;
+        // An older shape: no origin, `humanTurn` says the same; block content.
+        let blocks = r#"{"type":"attachment","uuid":"q4","parentUuid":"q3","timestamp":"2026-06-22T10:00:08Z","sessionId":"s1","attachment":{"type":"queued_command","prompt":[{"type":"text","text":"look at this screenshot"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":""}}],"commandMode":"prompt","humanTurn":true}}"#;
+        // Any other attachment stays what it was.
+        let other = r#"{"type":"attachment","uuid":"q5","parentUuid":"q4","timestamp":"2026-06-22T10:00:09Z","sessionId":"s1","attachment":{"type":"goal_status","met":false}}"#;
+        let evs = parse_all(&[OPEN, typed, peer, task, blocks, other]);
+        assert_eq!(
+            tags(&evs),
+            vec![
+                "session_start",
+                "user_turn",
+                "user_turn",
+                "unknown",
+                "unknown",
+                "user_turn",
+                "unknown"
+            ]
+        );
+        match &evs[2].kind {
+            EventKind::UserTurn { text, .. } => {
+                assert_eq!(text, "You need to use the 1.2.20 build, not 1.2.19.");
+            }
+            other => panic!("expected user_turn, got {other:?}"),
+        }
+        assert_eq!(evs[2].event_id, "q1");
+        match &evs[5].kind {
+            EventKind::UserTurn { text, parts } => {
+                assert_eq!(text, "look at this screenshot");
+                assert!(matches!(parts[1], Part::Image { .. }));
+            }
+            other => panic!("expected user_turn, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_question_dialog_result_carries_the_answer_as_structure() {
+        let evs = parse_all(&[OPEN, ASK, ANSWERED]);
+        // The result record still yields its carrier turn and the tool result;
+        // the answer is one more turn, with its own seq and a derived id.
+        assert_eq!(
+            tags(&evs),
+            vec![
+                "session_start",
+                "user_turn",
+                "assistant_turn",
+                "tool_call",
+                "user_turn",
+                "tool_result",
+                "user_turn"
+            ]
+        );
+        match &evs[6].kind {
+            EventKind::UserTurn { text, parts } => {
+                assert!(
+                    text.is_empty(),
+                    "nothing was typed; the answer is structure"
+                );
+                assert_eq!(
+                    parts,
+                    &vec![Part::Answer {
+                        question: "How should graceful stop be triggered on Windows?".to_string(),
+                        options: vec![
+                            "CTRL_BREAK (Recommended)".to_string(),
+                            "Named event object".to_string()
+                        ],
+                        answers: vec!["CTRL_BREAK (Recommended)".to_string()],
+                    }]
+                );
+            }
+            other => panic!("expected user_turn, got {other:?}"),
+        }
+        assert_eq!(evs[6].parent_id.as_deref(), Some("u2"));
+        assert!(evs[6].seq > evs[5].seq);
+        // Replaying the record yields nothing new (dedup is on the record uuid).
+        let again = parse_all(&[OPEN, ASK, ANSWERED, ANSWERED]);
+        assert_eq!(again.len(), evs.len());
+    }
+
+    #[test]
+    fn dialog_answers_keep_source_order_and_split_only_certain_multi_selects() {
+        // Two questions in one dialog: a multi-select given as a list, and one
+        // given as a ", "-joined string of labels. A third answer that is not
+        // made of labels stays whole.
+        let result = r#"{"type":"user","uuid":"u3","parentUuid":"a1","timestamp":"2026-06-22T10:00:09Z","sessionId":"s1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_q","content":"answered"}]},"toolUseResult":{"questions":[{"question":"Which caches may I delete?","multiSelect":true,"options":[{"label":"Old builds"},{"label":"Test leftovers"},{"label":"Docker images"}]},{"question":"Which checks run?","multiSelect":true,"options":[{"label":"Unit"},{"label":"Golden"}]},{"question":"Anything else?","multiSelect":true,"options":[{"label":"No"},{"label":"Yes"}]}],"answers":{"Which caches may I delete?":["Old builds","you can also remove the game"],"Which checks run?":"Unit, Golden","Anything else?":"No, but keep the logs"}}}"#;
+        let evs = parse_all(&[OPEN, result]);
+        // One turn per answered question, in source order, each with its own seq.
+        let answers: Vec<(&str, Vec<&str>)> = evs
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EventKind::UserTurn { parts, .. } => Some(parts),
+                _ => None,
+            })
+            .flatten()
+            .filter_map(|p| match p {
+                Part::Answer {
+                    question, answers, ..
+                } => Some((
+                    question.as_str(),
+                    answers.iter().map(String::as_str).collect(),
+                )),
+                _ => None,
+            })
+            .collect();
+        let mut ids: Vec<&str> = evs.iter().map(|e| e.event_id.as_str()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), evs.len(), "every event id is unique");
+        assert_eq!(
+            answers,
+            vec![
+                (
+                    "Which caches may I delete?",
+                    vec!["Old builds", "you can also remove the game"]
+                ),
+                ("Which checks run?", vec!["Unit", "Golden"]),
+                ("Anything else?", vec!["No, but keep the logs"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn answers_without_their_questions_are_not_taken_for_a_dialog() {
+        // Some other tool whose result happens to have an `answers` field.
+        let result = r#"{"type":"user","uuid":"u4","parentUuid":"a1","timestamp":"2026-06-22T10:00:09Z","sessionId":"s1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_x","content":"ok"}]},"toolUseResult":{"answers":{"q":"a"}}}"#;
+        let evs = parse_all(&[OPEN, result]);
+        assert_eq!(
+            tags(&evs),
+            vec!["session_start", "user_turn", "user_turn", "tool_result"]
+        );
+        for e in &evs {
+            if let EventKind::UserTurn { parts, .. } = &e.kind {
+                assert!(!parts.iter().any(|p| matches!(p, Part::Answer { .. })));
+            }
+        }
+    }
+
+    #[test]
+    fn the_humans_pick_is_the_decision_the_following_edit_binds_to() {
+        use memscribe_core::{DefaultPipeline, PreparedNode};
+        // The agent asks, the human picks, the agent narrates and edits. Before,
+        // the only decision here was the agent's narration.
+        let narrate = r#"{"type":"assistant","uuid":"a2","parentUuid":"u2","timestamp":"2026-06-22T10:00:10Z","sessionId":"s1","message":{"role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Thanks."}]}}"#;
+        let edit = r#"{"type":"assistant","uuid":"a3","parentUuid":"a2","timestamp":"2026-06-22T10:00:12Z","sessionId":"s1","message":{"role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"call_e","name":"Edit","input":{"file_path":"/repo/server.rs"}}]},"toolUseResult":{"filePath":"/repo/server.rs","oldString":"ctrl_c","newString":"ctrl_c | ctrl_break","structuredPatch":[{"oldStart":1,"oldLines":1,"newStart":1,"newLines":1,"lines":["-ctrl_c","+ctrl_c | ctrl_break"]}]}}"#;
+        let records: Vec<RawRecord> = [OPEN, ASK, ANSWERED, narrate, edit]
+            .iter()
+            .map(|l| raw(l))
+            .collect();
+        let nodes = DefaultPipeline::without_redaction().run_records(&ClaudeCodeAdapter, &records);
+
+        let decisions: Vec<_> = nodes
+            .iter()
+            .filter_map(|n| match n {
+                PreparedNode::Decision(d) => Some(d),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(decisions.len(), 1, "nodes: {nodes:?}");
+        let d = decisions[0];
+        assert_eq!(
+            d.epitome,
+            "How should graceful stop be triggered on Windows? \u{2192} CTRL_BREAK (Recommended)"
+        );
+        assert_eq!(d.decided_by, None);
+        assert_eq!(
+            d.considered_options
+                .iter()
+                .filter(|o| o.chosen)
+                .map(|o| o.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["CTRL_BREAK (Recommended)"]
+        );
+        // The edit is produced by the human's pick (the human-turn link); earlier
+        // turns of the same stretch may ride along as context (`DerivedFrom`).
+        let bindings: Vec<_> = nodes
+            .iter()
+            .filter_map(|n| match n {
+                PreparedNode::Binding(b) if b.relation == memscribe_core::Relation::Produced => {
+                    Some(b)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(bindings.len(), 1, "nodes: {nodes:?}");
+        // The answer is its own turn, so its decision has the plain turn-keyed id
+        // a consumer resolves a binding by.
+        assert_eq!(bindings[0].from.as_str(), "decision:s1:6");
+        assert_eq!(d.source_span, 6..7);
+        assert!(bindings[0].prov.is_temporally_valid());
+    }
+
+    #[test]
+    fn injected_text_seeds_nothing_and_the_typed_words_do() {
+        use memscribe_core::{DefaultPipeline, PreparedNode};
+        // A skill body (isMeta), a compaction summary, a reminder block in front
+        // of a typed message, and a message typed mid-turn.
+        let meta = r#"{"type":"user","uuid":"m1","parentUuid":"u1","isMeta":true,"timestamp":"2026-06-22T10:00:01Z","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"You must always run the checks and never skip the hooks."}]}}"#;
+        let summary = r#"{"type":"user","uuid":"c1","parentUuid":"m1","isCompactSummary":true,"timestamp":"2026-06-22T10:00:02Z","sessionId":"s1","message":{"role":"user","content":"This session is being continued from a previous conversation. We will never push without approval."}}"#;
+        let wrapped = r#"{"type":"user","uuid":"u5","parentUuid":"c1","timestamp":"2026-06-22T10:00:03Z","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>\nYou must always answer in English and never edit CLAUDE.md.\n</system-reminder>"},{"type":"text","text":"We will use Postgres for the orders service."}]}}"#;
+        let typed = r#"{"type":"attachment","uuid":"q1","parentUuid":"u5","timestamp":"2026-06-22T10:00:05Z","sessionId":"s1","attachment":{"type":"queued_command","prompt":"We must keep the Mac build green as well.","commandMode":"prompt","origin":{"kind":"human"},"humanTurn":true}}"#;
+        let records: Vec<RawRecord> = [OPEN, meta, summary, wrapped, typed]
+            .iter()
+            .map(|l| raw(l))
+            .collect();
+        let nodes = DefaultPipeline::without_redaction().run_records(&ClaudeCodeAdapter, &records);
+        let mut epitomes: Vec<&str> = nodes
+            .iter()
+            .filter_map(|n| match n {
+                PreparedNode::Decision(d) => Some(d.epitome.as_str()),
+                _ => None,
+            })
+            .collect();
+        epitomes.sort_unstable();
+        assert_eq!(
+            epitomes,
+            vec![
+                "We must keep the Mac build green as well.",
+                "We will use Postgres for the orders service."
+            ]
+        );
+        for n in &nodes {
+            if let PreparedNode::Conversation(c) = n {
+                assert!(
+                    !c.text.contains("CLAUDE.md"),
+                    "reminder text leaked: {}",
+                    c.text
+                );
+                assert!(
+                    !c.text.contains("never push"),
+                    "summary text leaked: {}",
+                    c.text
+                );
+            }
         }
     }
 }

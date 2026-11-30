@@ -51,7 +51,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:00:05Z"
+    "timestamp": "2026-06-22T14:00:05Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use argon2 for password hashing in the auth module."
+    }
   },
   {
     "node": "episode",
@@ -68,7 +72,8 @@ expression: nodes
       "sha": "11112222333344445555",
       "branch": "main"
     },
-    "episode_id": "483c9ee4c139cc495e9b4239bcc9408196db728327610fc048c3d4c6f031c435"
+    "episode_id": "483c9ee4c139cc495e9b4239bcc9408196db728327610fc048c3d4c6f031c435",
+    "narration": "Switching the hasher to argon2 in the auth module."
   },
   {
     "node": "conversation",
@@ -113,7 +118,12 @@ expression: nodes
       "end": 7
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T14:01:00Z"
+    "timestamp": "2026-06-22T14:01:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Actually, let's switch to scrypt for the auth module and tune the cost in config.",
+      "replying_to": "Switching the hasher to argon2 in the auth module."
+    }
   },
   {
     "node": "episode",
@@ -130,7 +140,8 @@ expression: nodes
       "sha": "11112222333344445555",
       "branch": "main"
     },
-    "episode_id": "e86ce0e9cf5c37cf34528bfc0da4756f1ccc1c65312f7eacba89299eb36b5bfd"
+    "episode_id": "e86ce0e9cf5c37cf34528bfc0da4756f1ccc1c65312f7eacba89299eb36b5bfd",
+    "narration": "Re-pointing the auth hasher to scrypt."
   },
   {
     "node": "episode",
@@ -147,7 +158,8 @@ expression: nodes
       "sha": "11112222333344445555",
       "branch": "main"
     },
-    "episode_id": "f37b9adc005367066f27a7eb3883108a9d068a7dd9688458aa91fcc8cc2bd9fe"
+    "episode_id": "f37b9adc005367066f27a7eb3883108a9d068a7dd9688458aa91fcc8cc2bd9fe",
+    "narration": "Re-pointing the auth hasher to scrypt."
   },
   {
     "node": "binding",

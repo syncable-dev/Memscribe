@@ -1,0 +1,535 @@
+---
+source: crates/memscribe-testkit/tests/golden.rs
+expression: events
+---
+[
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 0,
+    "event_id": "1f8ba06e521a0ccac1cb0863b2e4084e3d5f4192b6dc232c66640e630eabeade",
+    "parent_id": null,
+    "timestamp": "2026-11-20T09:00:03Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "session_start",
+      "cwd": "/Users/dev/acme/db",
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      },
+      "model": null,
+      "tool_version": "2.1.300"
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 0,
+      "line_no": 1
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 1,
+    "event_id": "00000001-aaaa-4aaa-8aaa-stion-dialog",
+    "parent_id": null,
+    "timestamp": "2026-11-20T09:00:03Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "Two raft drain tests fail on Windows. Find out why.",
+      "parts": [
+        {
+          "part": "text",
+          "text": "Two raft drain tests fail on Windows. Find out why."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 0,
+      "line_no": 1
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 2,
+    "event_id": "00000002-aaaa-4aaa-8aaa-stion-dialog",
+    "parent_id": "00000001-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:06Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "The server has no way to start a drain on Windows. One thing needs your call.",
+      "thinking": null,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 120,
+        "cache_read_tokens": null,
+        "cache_creation_tokens": null
+      },
+      "parts": [
+        {
+          "part": "text",
+          "text": "The server has no way to start a drain on Windows. One thing needs your call."
+        },
+        {
+          "part": "tool_use",
+          "call_id": "toolu_ask_stop",
+          "name": "AskUserQuestion",
+          "args": {
+            "questions": [
+              {
+                "question": "How should graceful stop be triggered on Windows?",
+                "header": "Stop signal",
+                "multiSelect": false,
+                "options": [
+                  {
+                    "label": "CTRL_BREAK (Recommended)",
+                    "description": "Listen for ctrl_break next to ctrl_c and run the same drain as SIGTERM."
+                  },
+                  {
+                    "label": "Named event object",
+                    "description": "A named kernel event the test kit signals."
+                  },
+                  {
+                    "label": "Admin drain RPC",
+                    "description": "A new RPC that starts the drain."
+                  }
+                ]
+              },
+              {
+                "question": "Should the Unix path change as well?",
+                "header": "Unix",
+                "multiSelect": false,
+                "options": [
+                  {
+                    "label": "Leave Unix as it is (Recommended)",
+                    "description": "SIGTERM already drains."
+                  },
+                  {
+                    "label": "Align both paths",
+                    "description": "Route both through one function."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 369,
+      "line_no": 2
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 3,
+    "event_id": "408c8bca6cc9b8ef84e9f738340b1a7ff928cdae3f03f32fea33bd447c125df9",
+    "parent_id": "00000002-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:06Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "tool_call",
+      "call_id": "toolu_ask_stop",
+      "name": "AskUserQuestion",
+      "args": {
+        "questions": [
+          {
+            "question": "How should graceful stop be triggered on Windows?",
+            "header": "Stop signal",
+            "multiSelect": false,
+            "options": [
+              {
+                "label": "CTRL_BREAK (Recommended)",
+                "description": "Listen for ctrl_break next to ctrl_c and run the same drain as SIGTERM."
+              },
+              {
+                "label": "Named event object",
+                "description": "A named kernel event the test kit signals."
+              },
+              {
+                "label": "Admin drain RPC",
+                "description": "A new RPC that starts the drain."
+              }
+            ]
+          },
+          {
+            "question": "Should the Unix path change as well?",
+            "header": "Unix",
+            "multiSelect": false,
+            "options": [
+              {
+                "label": "Leave Unix as it is (Recommended)",
+                "description": "SIGTERM already drains."
+              },
+              {
+                "label": "Align both paths",
+                "description": "Route both through one function."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 369,
+      "line_no": 2
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 4,
+    "event_id": "00000003-aaaa-4aaa-8aaa-stion-dialog",
+    "parent_id": "00000002-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:09Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "tool_result",
+          "call_id": "toolu_ask_stop",
+          "output": "Your questions have been answered: \"How should graceful stop be triggered on Windows?\"=\"CTRL_BREAK (Recommended)\", \"Should the Unix path change as well?\"=\"Leave it, but add a SIGTERM test\". You can now continue with these answers in mind."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 1675,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 5,
+    "event_id": "57ebe61db21b31e2078f2f3e3ae27814bab2eddf1a7bd202bf1c4fd12b8732b4",
+    "parent_id": "00000003-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:09Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "tool_result",
+      "call_id": "toolu_ask_stop",
+      "ok": true,
+      "output": "Your questions have been answered: \"How should graceful stop be triggered on Windows?\"=\"CTRL_BREAK (Recommended)\", \"Should the Unix path change as well?\"=\"Leave it, but add a SIGTERM test\". You can now continue with these answers in mind."
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 1675,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 6,
+    "event_id": "d7a731b9c3dcc5c463bd48ca1ea1e2ab6abd97bec1e360f3f3996ff34affde57",
+    "parent_id": "00000003-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:09Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "answer",
+          "question": "How should graceful stop be triggered on Windows?",
+          "options": [
+            "CTRL_BREAK (Recommended)",
+            "Named event object",
+            "Admin drain RPC"
+          ],
+          "answers": [
+            "CTRL_BREAK (Recommended)"
+          ]
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 1675,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 7,
+    "event_id": "ea2bd4acd2f1fba20190ace7ee83def9b966ecadd3e1f101a0725da224388c8d",
+    "parent_id": "00000003-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:09Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "answer",
+          "question": "Should the Unix path change as well?",
+          "options": [
+            "Leave Unix as it is (Recommended)",
+            "Align both paths"
+          ],
+          "answers": [
+            "Leave it, but add a SIGTERM test"
+          ]
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 1675,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 8,
+    "event_id": "00000004-aaaa-4aaa-8aaa-stion-dialog",
+    "parent_id": "00000003-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "Thanks.",
+      "thinking": null,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 120,
+        "cache_read_tokens": null,
+        "cache_creation_tokens": null
+      },
+      "parts": [
+        {
+          "part": "text",
+          "text": "Thanks."
+        },
+        {
+          "part": "tool_use",
+          "call_id": "toolu_edit_signal",
+          "name": "Edit",
+          "args": {
+            "file_path": "/Users/dev/acme/db/src/server.rs",
+            "old_string": "    tokio::signal::ctrl_c().await",
+            "new_string": "    tokio::select! { _ = ctrl_c() => {}, _ = ctrl_break() => {} }"
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 3212,
+      "line_no": 4
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 9,
+    "event_id": "c61f10a23efcb6ba599f64cad02e01a7b4b6554a167cba5dba5852c1f844fe54",
+    "parent_id": "00000004-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "tool_call",
+      "call_id": "toolu_edit_signal",
+      "name": "Edit",
+      "args": {
+        "file_path": "/Users/dev/acme/db/src/server.rs",
+        "old_string": "    tokio::signal::ctrl_c().await",
+        "new_string": "    tokio::select! { _ = ctrl_c() => {}, _ = ctrl_break() => {} }"
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 3212,
+      "line_no": 4
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 10,
+    "event_id": "00000005-aaaa-4aaa-8aaa-stion-dialog",
+    "parent_id": "00000004-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:15Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "tool_result",
+          "call_id": "toolu_edit_signal",
+          "output": "The file /Users/dev/acme/db/src/server.rs has been updated."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 3927,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 11,
+    "event_id": "f722da84cef8bde832b70aa542e2456ce0b85a9ee4eef30280cef705d16c8628",
+    "parent_id": "00000005-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:15Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "tool_result",
+      "call_id": "toolu_edit_signal",
+      "ok": true,
+      "output": "The file /Users/dev/acme/db/src/server.rs has been updated."
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 3927,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-question-dialog",
+    "seq": 12,
+    "event_id": "49cf6be354ebcf032915cac48a190a4134db46bc79d889d4e8ab875e19957d8b",
+    "parent_id": "00000005-aaaa-4aaa-8aaa-stion-dialog",
+    "timestamp": "2026-11-20T09:00:15Z",
+    "project": {
+      "cwd": "/Users/dev/acme/db",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "fix/windows-drain"
+      }
+    },
+    "kind": {
+      "event": "file_edit",
+      "call_id": "toolu_edit_signal",
+      "diff": {
+        "path": "/Users/dev/acme/db/src/server.rs",
+        "old": "    tokio::signal::ctrl_c().await",
+        "new": "    tokio::select! { _ = ctrl_c() => {}, _ = ctrl_break() => {} }",
+        "unified": "-    tokio::signal::ctrl_c().await\n+    tokio::select! { _ = ctrl_c() => {}, _ = ctrl_break() => {} }",
+        "added_lines": 1,
+        "removed_lines": 1
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/question_dialog.jsonl",
+      "byte_offset": 3927,
+      "line_no": 5
+    }
+  }
+]

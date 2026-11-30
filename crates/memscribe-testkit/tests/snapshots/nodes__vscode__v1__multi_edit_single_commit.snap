@@ -46,7 +46,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T15:00:00Z"
+    "timestamp": "2026-06-22T15:00:00Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use structured JSON logging across the service. Switch every module to the new logger."
+    }
   },
   {
     "node": "episode",
@@ -63,7 +67,8 @@ expression: nodes
       "sha": "112233445566778899aa",
       "branch": "feat/logging-pivot"
     },
-    "episode_id": "eee0cedc64533f3385d0f147f5099f1b087bf934a02c5ba13f223dad28f89c1d"
+    "episode_id": "eee0cedc64533f3385d0f147f5099f1b087bf934a02c5ba13f223dad28f89c1d",
+    "narration": "Switching all three modules to the structured JSON logger now."
   },
   {
     "node": "episode",
@@ -80,7 +85,8 @@ expression: nodes
       "sha": "112233445566778899aa",
       "branch": "feat/logging-pivot"
     },
-    "episode_id": "7453ed27fc448d1358eed1e73ae081e6a78116ab31783d37e4d35f386c739751"
+    "episode_id": "7453ed27fc448d1358eed1e73ae081e6a78116ab31783d37e4d35f386c739751",
+    "narration": "Switching all three modules to the structured JSON logger now."
   },
   {
     "node": "episode",
@@ -97,7 +103,8 @@ expression: nodes
       "sha": "112233445566778899aa",
       "branch": "feat/logging-pivot"
     },
-    "episode_id": "83bc6b46921902377a42e35d5585fc88a9d3b03314b16493fcf9c5db1ade0d81"
+    "episode_id": "83bc6b46921902377a42e35d5585fc88a9d3b03314b16493fcf9c5db1ade0d81",
+    "narration": "Switching all three modules to the structured JSON logger now."
   },
   {
     "node": "binding",

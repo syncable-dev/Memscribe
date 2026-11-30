@@ -52,7 +52,11 @@ expression: nodes
       "end": 2
     },
     "fact_status": "observed",
-    "timestamp": "2026-06-22T21:00:06.5Z"
+    "timestamp": "2026-06-22T21:00:06.5Z",
+    "stand": {
+      "kind": "request",
+      "words": "Let's use a dedicated background worker for the email queue. Extract the send loop into a worker module."
+    }
   },
   {
     "node": "episode",
@@ -69,7 +73,8 @@ expression: nodes
       "sha": "18293a4b5c6d7e8f900102030405060708091011",
       "branch": "feat/worker-split"
     },
-    "episode_id": "20a1158d262d1464d0cc8923564d3099030e4eb76f8b8f79b2657381559f3db8"
+    "episode_id": "20a1158d262d1464d0cc8923564d3099030e4eb76f8b8f79b2657381559f3db8",
+    "narration": "I'll extract the send loop into a dedicated worker module."
   },
   {
     "node": "episode",
@@ -86,7 +91,8 @@ expression: nodes
       "sha": "18293a4b5c6d7e8f900102030405060708091011",
       "branch": "feat/worker-split"
     },
-    "episode_id": "b662f854f070d854d05850a268f3c9e2bd8b8b2cff5b058027ebffabf2839dd1"
+    "episode_id": "b662f854f070d854d05850a268f3c9e2bd8b8b2cff5b058027ebffabf2839dd1",
+    "narration": "I'll extract the send loop into a dedicated worker module."
   },
   {
     "node": "binding",

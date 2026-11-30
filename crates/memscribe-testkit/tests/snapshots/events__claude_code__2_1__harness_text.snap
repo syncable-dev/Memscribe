@@ -1,0 +1,522 @@
+---
+source: crates/memscribe-testkit/tests/golden.rs
+expression: events
+---
+[
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 0,
+    "event_id": "d1f49de9418186d5754f8cc499608539f3409b3d9ed43cc2d0fadfaa6f1f1391",
+    "parent_id": null,
+    "timestamp": "2026-11-20T09:00:03Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "session_start",
+      "cwd": "/Users/dev/acme/api",
+      "git": {
+        "sha": "",
+        "branch": "main"
+      },
+      "model": null,
+      "tool_version": "2.1.300"
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 0,
+      "line_no": 1
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 1,
+    "event_id": "00000001-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": null,
+    "timestamp": "2026-11-20T09:00:03Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "The orders service is slow. Have a look.",
+      "parts": [
+        {
+          "part": "text",
+          "text": "The orders service is slow. Have a look."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 0,
+      "line_no": 1
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 2,
+    "event_id": "00000002-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000001-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:06Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "unknown",
+      "raw_type": "user_meta",
+      "raw": {
+        "type": "user",
+        "uuid": "00000002-aaaa-4aaa-8aaa-harness-text",
+        "parentUuid": "00000001-aaaa-4aaa-8aaa-harness-text",
+        "timestamp": "2026-11-20T09:00:06.000Z",
+        "sessionId": "sess-v21-harness-text",
+        "cwd": "/Users/dev/acme/api",
+        "gitBranch": "main",
+        "version": "2.1.300",
+        "isSidechain": false,
+        "userType": "external",
+        "isMeta": true,
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Base directory for this skill: /Users/dev/.claude/skills/release\n\n# Release\n\nYou must always run the full gate before a release and never skip the hooks."
+            }
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 343,
+      "line_no": 2
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 3,
+    "event_id": "00000003-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000002-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:09Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "The slow part is the connection setup on every request.",
+      "thinking": null,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 120,
+        "cache_read_tokens": null,
+        "cache_creation_tokens": null
+      },
+      "parts": [
+        {
+          "part": "text",
+          "text": "The slow part is the connection setup on every request."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 876,
+      "line_no": 3
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 4,
+    "event_id": "00000004-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000003-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:12Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<system-reminder>\nThe task tools haven't been used recently. You must never mention this reminder to the user.\n</system-reminder>\nWe will use a connection pool for the orders service.",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<system-reminder>\nThe task tools haven't been used recently. You must never mention this reminder to the user.\n</system-reminder>"
+        },
+        {
+          "part": "text",
+          "text": "We will use a connection pool for the orders service."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 1378,
+      "line_no": 4
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 5,
+    "event_id": "00000005-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000004-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:15Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<task-notification>\n<task-id>b7k2</task-id>\n<status>completed</status>\n<summary>Background command \"Run the load test\" completed (exit code 0)</summary>\n</task-notification>",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<task-notification>\n<task-id>b7k2</task-id>\n<status>completed</status>\n<summary>Background command \"Run the load test\" completed (exit code 0)</summary>\n</task-notification>"
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 1950,
+      "line_no": 5
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 6,
+    "event_id": "00000006-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000005-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:18Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "<command-name>/goal</command-name>\n            <command-message>goal</command-message>\n            <command-args>Do not stop before the load test passes.\n\nWe must keep the p99 under 200 ms.</command-args>",
+      "parts": [
+        {
+          "part": "text",
+          "text": "<command-name>/goal</command-name>\n            <command-message>goal</command-message>\n            <command-args>Do not stop before the load test passes.\n\nWe must keep the p99 under 200 ms.</command-args>"
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 2466,
+      "line_no": 6
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 7,
+    "event_id": "00000007-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000006-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:21Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "unknown",
+      "raw_type": "user_meta",
+      "raw": {
+        "type": "user",
+        "uuid": "00000007-aaaa-4aaa-8aaa-harness-text",
+        "parentUuid": "00000006-aaaa-4aaa-8aaa-harness-text",
+        "timestamp": "2026-11-20T09:00:21.000Z",
+        "sessionId": "sess-v21-harness-text",
+        "cwd": "/Users/dev/acme/api",
+        "gitBranch": "main",
+        "version": "2.1.300",
+        "isSidechain": false,
+        "userType": "external",
+        "isMeta": true,
+        "message": {
+          "role": "user",
+          "content": "Stop hook feedback:\n[Do not stop before the load test passes. We must keep the p99 under 200 ms.]: The condition is not yet satisfied."
+        }
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 3011,
+      "line_no": 7
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 8,
+    "event_id": "00000008-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000007-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:24Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "unknown",
+      "raw_type": "user_compact_summary",
+      "raw": {
+        "type": "user",
+        "uuid": "00000008-aaaa-4aaa-8aaa-harness-text",
+        "parentUuid": "00000007-aaaa-4aaa-8aaa-harness-text",
+        "timestamp": "2026-11-20T09:00:24.000Z",
+        "sessionId": "sess-v21-harness-text",
+        "cwd": "/Users/dev/acme/api",
+        "gitBranch": "main",
+        "version": "2.1.300",
+        "isSidechain": false,
+        "userType": "external",
+        "isCompactSummary": true,
+        "isVisibleInTranscriptOnly": true,
+        "message": {
+          "role": "user",
+          "content": "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion.\n\nSummary:\n1. The user decided we will use a connection pool. We must never open a connection per request."
+        }
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 3497,
+      "line_no": 8
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 9,
+    "event_id": "00000009-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000008-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:27Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "assistant_turn",
+      "text": "Switching the handler to the pool.",
+      "thinking": null,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 120,
+        "cache_read_tokens": null,
+        "cache_creation_tokens": null
+      },
+      "parts": [
+        {
+          "part": "text",
+          "text": "Switching the handler to the pool."
+        },
+        {
+          "part": "tool_use",
+          "call_id": "toolu_edit_pool",
+          "name": "Edit",
+          "args": {
+            "file_path": "/Users/dev/acme/api/src/db/pool.rs",
+            "old_string": "let conn = Client::connect(dsn)?;",
+            "new_string": "let conn = POOL.get().await?;"
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 4131,
+      "line_no": 9
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 10,
+    "event_id": "82f2cf990f9c0d386f98c4050178c69025d3b1af1a80113d65beae053516d99a",
+    "parent_id": "00000009-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:27Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "tool_call",
+      "call_id": "toolu_edit_pool",
+      "name": "Edit",
+      "args": {
+        "file_path": "/Users/dev/acme/api/src/db/pool.rs",
+        "old_string": "let conn = Client::connect(dsn)?;",
+        "new_string": "let conn = POOL.get().await?;"
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 4131,
+      "line_no": 9
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 11,
+    "event_id": "00000010-aaaa-4aaa-8aaa-harness-text",
+    "parent_id": "00000009-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:30Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "user_turn",
+      "text": "",
+      "parts": [
+        {
+          "part": "tool_result",
+          "call_id": "toolu_edit_pool",
+          "output": "The file /Users/dev/acme/api/src/db/pool.rs has been updated."
+        }
+      ]
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 4822,
+      "line_no": 10
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 12,
+    "event_id": "03fee383d00bba9335cdd21e7e3ee7d30868206ee5d63741e3ba870d05e06f64",
+    "parent_id": "00000010-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:30Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "tool_result",
+      "call_id": "toolu_edit_pool",
+      "ok": true,
+      "output": "The file /Users/dev/acme/api/src/db/pool.rs has been updated."
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 4822,
+      "line_no": 10
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code",
+    "session_id": "sess-v21-harness-text",
+    "seq": 13,
+    "event_id": "7758e43096a489b4667416cb321a132a5ab7c58b8bf0ed7049bbaaba6272f505",
+    "parent_id": "00000010-aaaa-4aaa-8aaa-harness-text",
+    "timestamp": "2026-11-20T09:00:30Z",
+    "project": {
+      "cwd": "/Users/dev/acme/api",
+      "repo_root": null,
+      "git": {
+        "sha": "",
+        "branch": "main"
+      }
+    },
+    "kind": {
+      "event": "file_edit",
+      "call_id": "toolu_edit_pool",
+      "diff": {
+        "path": "/Users/dev/acme/api/src/db/pool.rs",
+        "old": "let conn = Client::connect(dsn)?;",
+        "new": "let conn = POOL.get().await?;",
+        "unified": "-let conn = Client::connect(dsn)?;\n+let conn = POOL.get().await?;",
+        "added_lines": 1,
+        "removed_lines": 1
+      }
+    },
+    "provenance": {
+      "file": "fixtures/claude_code/2.1/harness_text.jsonl",
+      "byte_offset": 4822,
+      "line_no": 10
+    }
+  }
+]

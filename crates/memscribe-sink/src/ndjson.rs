@@ -81,6 +81,7 @@ mod tests {
             diff: Diff::for_path("src/lib.rs"),
             git: None,
             episode_id: "abc".into(),
+            narration: None,
         });
         let mut sink = NdjsonSink::new(Vec::new());
         sink.emit(&node).unwrap();
@@ -101,6 +102,7 @@ mod tests {
             diff: Diff::for_path("a.rs"),
             git: None,
             episode_id: "id".into(),
+            narration: None,
         });
         let mut sink = NdjsonSink::new(Vec::new());
         sink.emit(&node).unwrap();

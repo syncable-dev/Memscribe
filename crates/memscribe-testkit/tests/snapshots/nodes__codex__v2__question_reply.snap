@@ -1,0 +1,170 @@
+---
+source: crates/memscribe-testkit/tests/golden.rs
+expression: nodes
+---
+[
+  {
+    "node": "conversation",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "turn_range": {
+      "start": 1,
+      "end": 2
+    },
+    "text": "Move the orders service off the in-memory store.",
+    "markers": [],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/codex/v2/question_reply.jsonl",
+        "byte_offset": 275,
+        "line_no": 2
+      }
+    ]
+  },
+  {
+    "node": "conversation",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "turn_range": {
+      "start": 5,
+      "end": 6
+    },
+    "text": "Which database should the orders service use? → We will use Postgres for the orders service.",
+    "markers": [
+      {
+        "rule_id": "confirmation.question_answer",
+        "category": "confirmation",
+        "matched_text": "We will use Postgres for the orders service.",
+        "offset": 50
+      }
+    ],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/codex/v2/question_reply.jsonl",
+        "byte_offset": 969,
+        "line_no": 5
+      }
+    ]
+  },
+  {
+    "node": "decision",
+    "epitome": "Which database should the orders service use? → We will use Postgres for the orders service.",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 5,
+      "end": 6
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-11-20T14:00:12Z"
+  },
+  {
+    "node": "conversation",
+    "session_id": "01JZ8codexsess0002questionreply",
+    "turn_range": {
+      "start": 6,
+      "end": 7
+    },
+    "text": "Can you open the confirmation link in the same browser? → I opened it",
+    "markers": [
+      {
+        "rule_id": "confirmation.question_answer",
+        "category": "confirmation",
+        "matched_text": "I opened it",
+        "offset": 60
+      }
+    ],
+    "fact_status": "observed",
+    "provenance": [
+      {
+        "file": "fixtures/codex/v2/question_reply.jsonl",
+        "byte_offset": 969,
+        "line_no": 5
+      }
+    ]
+  },
+  {
+    "node": "decision",
+    "epitome": "Can you open the confirmation link in the same browser? → I opened it",
+    "considered_options": [],
+    "is_ban": false,
+    "superseded_by": null,
+    "confirmation": null,
+    "source_span": {
+      "start": 6,
+      "end": 7
+    },
+    "fact_status": "observed",
+    "timestamp": "2026-11-20T14:00:12Z",
+    "stand": {
+      "kind": "answer",
+      "words": "Can you open the confirmation link in the same browser? → I opened it",
+      "replying_to": "I need one thing from you before I start."
+    }
+  },
+  {
+    "node": "episode",
+    "path": "src/db.rs",
+    "diff": {
+      "path": "src/db.rs",
+      "old": null,
+      "new": null,
+      "unified": "@@\n-let store = MemoryStore::new();\n+let store = PgStore::connect(url).await?;",
+      "added_lines": 1,
+      "removed_lines": 1
+    },
+    "git": {
+      "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9001020304",
+      "branch": "feat/storage"
+    },
+    "episode_id": "bce938f7325cf3142a17e4c4a0e8b1ee399cfde5d584aa75b20978a2b73ec0bc",
+    "narration": "Thanks."
+  },
+  {
+    "node": "binding",
+    "from": "conversation:01JZ8codexsess0002questionreply:1",
+    "to": "episode:bce938f7325cf3142a17e4c4a0e8b1ee399cfde5d584aa75b20978a2b73ec0bc",
+    "relation": "governs",
+    "prov": {
+      "used_session": "01JZ8codexsess0002questionreply",
+      "used_decision": null,
+      "was_generated_by_session": "01JZ8codexsess0002questionreply",
+      "t_use": "2026-11-20T14:00:04Z",
+      "t_gen": "2026-11-20T14:00:20Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
+  },
+  {
+    "node": "binding",
+    "from": "conversation:01JZ8codexsess0002questionreply:5",
+    "to": "episode:bce938f7325cf3142a17e4c4a0e8b1ee399cfde5d584aa75b20978a2b73ec0bc",
+    "relation": "governs",
+    "prov": {
+      "used_session": "01JZ8codexsess0002questionreply",
+      "used_decision": null,
+      "was_generated_by_session": "01JZ8codexsess0002questionreply",
+      "t_use": "2026-11-20T14:00:12Z",
+      "t_gen": "2026-11-20T14:00:20Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
+  },
+  {
+    "node": "binding",
+    "from": "decision:01JZ8codexsess0002questionreply:6",
+    "to": "episode:bce938f7325cf3142a17e4c4a0e8b1ee399cfde5d584aa75b20978a2b73ec0bc",
+    "relation": "produced",
+    "prov": {
+      "used_session": "01JZ8codexsess0002questionreply",
+      "used_decision": "decision:01JZ8codexsess0002questionreply:6",
+      "was_generated_by_session": "01JZ8codexsess0002questionreply",
+      "t_use": "2026-11-20T14:00:12Z",
+      "t_gen": "2026-11-20T14:00:20Z"
+    },
+    "fact_status": "deterministically_derived",
+    "correlation": null
+  }
+]
