@@ -178,6 +178,7 @@ mod tests {
             adr_key: None,
             governance: None,
             stand: None,
+            commit_message: None,
         })
     }
 

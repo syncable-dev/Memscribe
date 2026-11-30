@@ -45,8 +45,8 @@ pub use binder::{Binder, DefaultBinder};
 pub use error::{ParseError, PipelineError, SinkError};
 pub use gate::{CommitmentGate, GateRule, Tier};
 pub use gitcommit::{
-    classify_commit, git_segmentation, is_revert, mine_commit_nodes, scan_adr_refs, CommitInput,
-    GitDecision,
+    classify_commit, commit_message, git_segmentation, is_revert, mine_commit_nodes, scan_adr_refs,
+    CommitInput, GitDecision, MAX_COMMIT_MESSAGE_CHARS,
 };
 pub use governance_doc::{
     classify_governance_doc, DocClass, GovernanceDoc, ParseQuality, SidecarSignals,

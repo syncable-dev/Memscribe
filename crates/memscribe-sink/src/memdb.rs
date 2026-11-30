@@ -384,6 +384,7 @@ mod tests {
             adr_key: None,
             governance: None,
             stand: None,
+            commit_message: None,
         })
     }
 
@@ -609,6 +610,7 @@ mod tests {
             adr_key: None,
             governance: None,
             stand: None,
+            commit_message: None,
         });
         let mut sink = MemDbSink::new(INGEST);
         sink.emit(&ban).unwrap();

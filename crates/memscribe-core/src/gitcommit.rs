@@ -70,6 +70,29 @@ pub struct GitDecision {
 /// Files are pre-sorted, so the kept set is deterministic.
 const MAX_FILES_PER_COMMIT: usize = 40;
 
+/// Cap the commit message a git-mined decision carries. A squash merge can
+/// carry pages of bullet points; the decision filter reads only the start of
+/// the message, and the store should not hold the whole log once per decision.
+pub const MAX_COMMIT_MESSAGE_CHARS: usize = 2_000;
+
+/// The commit's message as `git show -s --format=%B` prints it: the subject,
+/// then a blank line and the body when there is one. Cut to at most
+/// [`MAX_COMMIT_MESSAGE_CHARS`] characters on a character boundary.
+#[must_use]
+pub fn commit_message(subject: &str, body: &str) -> String {
+    let subject = subject.trim();
+    let body = body.trim();
+    let whole = if body.is_empty() {
+        subject.to_string()
+    } else {
+        format!("{subject}\n\n{body}")
+    };
+    match whole.char_indices().nth(MAX_COMMIT_MESSAGE_CHARS) {
+        Some((cut, _)) => whole[..cut].to_string(),
+        None => whole,
+    }
+}
+
 /// The decision-phrasing lexicon. Lowercased substring match against the whole
 /// message. Ordered longest-intent-first only for readability; matching is a
 /// plain `contains`, so order is irrelevant to the result.
@@ -526,6 +549,7 @@ pub fn git_segmentation(commits: &[CommitInput]) -> Segmentation {
         let base_seq = (i as u64) * 1_000;
         let short = c.sha.chars().take(12).collect::<String>();
         let session = format!("git:{short}");
+        let message = commit_message(&c.subject, &c.body);
 
         // L2 — split a bundled subject ("use X instead of Y, drop Z, and add W")
         // into one decision per part; a non-bundle returns a single part unchanged.
@@ -570,6 +594,9 @@ pub fn git_segmentation(commits: &[CommitInput]) -> Segmentation {
                     adr_key: None,
                     governance: None,
                     stand: None,
+                    // The whole message, so a filter can judge the one line
+                    // mined from it in context.
+                    commit_message: Some(message.clone()),
                 },
                 node_id: NodeId::new(format!("decision:{session}:{seq}")),
                 turn_seq: seq,
@@ -860,6 +887,54 @@ mod tests {
             assert!(b.prov.used_session.starts_with("git:"));
             assert_eq!(b.prov.used_session, b.prov.was_generated_by_session);
         }
+    }
+
+    #[test]
+    fn each_decision_carries_its_commit_message() {
+        let commits = vec![
+            ci(
+                "aaa111",
+                "feat: use Postgres instead of MySQL, and drop the sqlite fallback",
+                "\nOrders need row locks.\n\nRefs #12\n",
+                &["db/config.rs"],
+                1_700_000_000,
+            ),
+            ci(
+                "bbb222",
+                "refactor: split the segmenter",
+                "",
+                &["segmenter.rs"],
+                1_700_000_100,
+            ),
+        ];
+        let messages: Vec<(String, Option<String>)> = mine_commit_nodes(&commits)
+            .into_iter()
+            .filter_map(|n| match n {
+                PreparedNode::Decision(d) => Some((d.epitome, d.commit_message)),
+                _ => None,
+            })
+            .collect();
+        let first = concat!(
+            "feat: use Postgres instead of MySQL, and drop the sqlite fallback\n\n",
+            "Orders need row locks.\n\nRefs #12"
+        );
+        // A bundled subject splits into two decisions; both carry the message.
+        assert_eq!(messages.len(), 3, "{messages:?}");
+        assert_eq!(messages[0].1.as_deref(), Some(first));
+        assert_eq!(messages[1].1.as_deref(), Some(first));
+        assert_eq!(
+            messages[2].1.as_deref(),
+            Some("refactor: split the segmenter")
+        );
+    }
+
+    #[test]
+    fn commit_message_is_cut_on_a_character_boundary() {
+        let body = "é".repeat(MAX_COMMIT_MESSAGE_CHARS);
+        let message = commit_message("feat: adopt RaBitQ", &body);
+        assert_eq!(message.chars().count(), MAX_COMMIT_MESSAGE_CHARS);
+        assert!(message.starts_with("feat: adopt RaBitQ\n\né"));
+        assert_eq!(commit_message("  fix: a  ", "  "), "fix: a");
     }
 
     #[test]

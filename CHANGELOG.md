@@ -59,6 +59,14 @@ or adapt to an incompatible event schema independently of the crate version.
   message before the edit, verbatim, unless the human spoke in between. Not
   part of the episode's identity; redacted like the diff. Additive
   (`serde(default)`, skipped when absent).
+- **A git-mined decision keeps its commit message.** `DecisionRecord` gains
+  `commit_message`: the subject, a blank line and the body
+  (`gitcommit::commit_message`, up to 2,000 characters), set on every decision
+  mined from the commit. The decision sentence is one line of it; MemCortex's
+  learned filter reads the rest (on the 800-item Aletheia 2 test set, commits
+  precision / recall 74% / 62% without it, 80% / 77% with it). Not part of the
+  decision's identity; redacted like the epitome. Additive (`serde(default)`,
+  skipped when absent).
 
 ### Changed
 - **The decision binder links the agent's decisions only** in sessions the

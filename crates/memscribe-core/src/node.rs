@@ -253,6 +253,15 @@ pub struct DecisionRecord {
     /// snapshots serialize unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stand: Option<HumanStand>,
+    /// The message of the commit a git-mined decision came from (subject, a
+    /// blank line, then the body; at most [`crate::gitcommit::MAX_COMMIT_MESSAGE_CHARS`]
+    /// characters). The decision sentence is one line of it; a downstream
+    /// filter reads the rest to judge whether that line is a real decision.
+    /// Only the commit miner sets it. Additive + `serde(default)`; absent on
+    /// every other record, so earlier corpora and snapshots serialize
+    /// unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit_message: Option<String>,
 }
 
 /// What the human said that code changes were made under: the governance side

@@ -294,6 +294,7 @@ impl Segmenter for DefaultSegmenter {
                         adr_key: None,
                         governance: None,
                         stand: None,
+                        commit_message: None,
                     };
                     seg.decisions.push(DecisionCandidate {
                         node_id: decision_node_id(&ev.session_id, ev.seq, answer_decisions),
@@ -367,6 +368,7 @@ impl Segmenter for DefaultSegmenter {
                         adr_key: None,
                         governance: None,
                         stand: None,
+                        commit_message: None,
                     };
                     seg.decisions.push(DecisionCandidate {
                         node_id: NodeId::new(format!("decision:{}:{}", ev.session_id, ev.seq)),
@@ -607,6 +609,7 @@ fn seed_stand(seg: &mut Segmentation, t: &LinkTurn) {
             adr_key: None,
             governance: None,
             stand: Some(stand),
+            commit_message: None,
         },
         turn_seq: t.seq,
         timestamp: t.timestamp,
@@ -725,6 +728,7 @@ fn seed_answers(
             adr_key: None,
             governance: None,
             stand: None,
+            commit_message: None,
         };
         seg.decisions.push(DecisionCandidate {
             node_id: decision_node_id(&ev.session_id, ev.seq, seeded_count),

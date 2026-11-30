@@ -342,6 +342,7 @@ mod tests {
                 adr_key: None,
                 governance: None,
                 stand: None,
+                commit_message: None,
             },
             node_id: NodeId::new(id),
             turn_seq,

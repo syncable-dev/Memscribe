@@ -123,6 +123,9 @@ impl Redactor {
                 for opt in &mut d.considered_options {
                     opt.text = self.redact_text(&opt.text);
                 }
+                if let Some(message) = d.commit_message.take() {
+                    d.commit_message = Some(self.redact_text(&message));
+                }
                 if let Some(stand) = &mut d.stand {
                     stand.words = self.redact_text(&stand.words);
                     if let Some(a) = stand.replying_to.take() {
@@ -215,6 +218,7 @@ mod tests {
                 }),
             }),
             stand: None,
+            commit_message: None,
         });
 
         let r = Redactor::default();
@@ -269,6 +273,7 @@ mod tests {
                 words: format!("yes, the key is OPENAI_API_KEY={secret}"),
                 replying_to: Some(format!("I will set OPENAI_API_KEY={secret} in the env")),
             }),
+            commit_message: None,
         });
 
         Redactor::default().redact_node(&mut node);
@@ -283,6 +288,44 @@ mod tests {
             .replying_to
             .expect("replying_to kept")
             .contains(secret));
+    }
+
+    /// A git-mined decision's commit message is free text: redacted.
+    #[test]
+    fn redact_node_redacts_the_commit_message() {
+        use crate::node::DecisionOrigin;
+        use time::OffsetDateTime;
+
+        let secret = "sk-abcdefghijklmnopqrstuvwx1234";
+        let mut node = PreparedNode::Decision(crate::node::DecisionRecord {
+            epitome: "use the env key".to_string(),
+            considered_options: Vec::new(),
+            is_ban: false,
+            superseded_by: None,
+            confirmation: None,
+            source_span: 0..1,
+            fact_status: crate::node::FactStatus::DeterministicallyDerived,
+            timestamp: OffsetDateTime::UNIX_EPOCH,
+            decided_by: Some("Dev <dev@example.com>".to_string()),
+            origin: DecisionOrigin::GitCommit,
+            repo_identity: None,
+            adr_key: None,
+            governance: None,
+            stand: None,
+            commit_message: Some(format!(
+                "feat: use the env key\n\nOPENAI_API_KEY={secret} works locally."
+            )),
+        });
+
+        Redactor::default().redact_node(&mut node);
+
+        let PreparedNode::Decision(d) = node else {
+            unreachable!()
+        };
+        let message = d.commit_message.expect("the message survives redaction");
+        assert!(message.starts_with("feat: use the env key"));
+        assert!(!message.contains(secret));
+        assert!(message.contains("[REDACTED:"));
     }
 
     /// What the agent said when it made an edit is free text: redacted.
