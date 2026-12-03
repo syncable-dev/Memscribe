@@ -668,6 +668,7 @@ dependencies = [
  "ctrlc",
  "memscribe-adapters",
  "memscribe-core",
+ "memscribe-explorer",
  "memscribe-io",
  "memscribe-sink",
  "memscribe-testkit",

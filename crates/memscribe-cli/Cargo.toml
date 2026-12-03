@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "The `memscribe` binary: watch / hook / parse / replay / verify / redact."
+description = "The `memscribe` binary: watch / hook / parse / replay / verify / redact / git / explore."
 
 [lints]
 workspace = true
@@ -20,6 +20,7 @@ memscribe-adapters = { workspace = true }
 memscribe-sink = { workspace = true }
 memscribe-io = { workspace = true, features = ["watch", "cursor-store"] }
 memscribe-testkit = { workspace = true }
+memscribe-explorer = { workspace = true }
 clap = { workspace = true }
 ctrlc = "3"
 anyhow = { workspace = true }
