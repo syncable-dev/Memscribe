@@ -190,3 +190,37 @@ fn watch_unknown_tool_errors_cleanly() {
         .failure()
         .stderr(predicate::str::contains("unknown tool"));
 }
+
+#[test]
+fn explore_refuses_a_store_that_does_not_exist() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("nothing-here.db");
+
+    memscribe()
+        .arg("explore")
+        .arg(&missing)
+        .arg("--port")
+        .arg("0")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("no capture store"));
+}
+
+#[test]
+fn explore_refuses_a_file_memscribe_did_not_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let not_a_store = dir.path().join("notes.db");
+    rusqlite::Connection::open(&not_a_store)
+        .unwrap()
+        .execute_batch("CREATE TABLE notes (body TEXT);")
+        .unwrap();
+
+    memscribe()
+        .arg("explore")
+        .arg(&not_a_store)
+        .arg("--port")
+        .arg("0")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("not a Memscribe capture store"));
+}

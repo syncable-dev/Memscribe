@@ -67,7 +67,8 @@ swap in config-driven stages.
 | `memscribe-adapters` | Per-tool parsers behind feature flags. Each implements `TranscriptAdapter`. The `registry` assembles the enabled set (`all_adapters`) and resolves one by `SourceKind` (`adapter_for`). |
 | `memscribe-io` | Generic sources: a notify-based file tailer (offset resume), a hook server, and an OTLP receiver. Turns raw bytes into `RawRecord`s. |
 | `memscribe-sink` | Concrete `Sink`s: `NdjsonSink` (canonical default), `SqliteSink` (feature `sqlite`), and `MemDbSink` (feature `memdb`, off by default). |
-| `memscribe-cli` | The `memscribe` binary: `watch` / `hook` / `parse` / `replay` / `verify` / `redact`. |
+| `memscribe-cli` | The `memscribe` binary: `watch` / `hook` / `parse` / `replay` / `verify` / `redact` / `git` / `explore`. |
+| `memscribe-explorer` | Reads a store back for people, after the sink: rebuilds the node ids and session links from the prepared-node stream (`catalog`), answers a small JSON API (`api`), and serves the embedded web UI on loopback (`server`), re-reading the store when it grows (`live`). Read-only; nothing in the pipeline depends on it. |
 | `memscribe-testkit` | The harness: `parse_events` / `prepare_nodes`, the invariant checks, golden-fixture loaders, and the cross-tool conformance scenario catalog. |
 
 ---
