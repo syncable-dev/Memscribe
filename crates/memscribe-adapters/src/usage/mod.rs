@@ -282,6 +282,21 @@ pub fn capture_usage(
                     *prior = row;
                     continue;
                 }
+                // The same Claude request can gain its thinking breakdown on
+                // the last update. Only fill a missing subset when the rest
+                // of both records agrees. Conflicting counts remain conflicts.
+                if source == SourceKind::ClaudeCode && prior.resolved_model == row.resolved_model {
+                    let mut before = prior.raw;
+                    let mut after = row.raw;
+                    let previous = before.reasoning_output_tokens.take();
+                    let current = after.reasoning_output_tokens.take();
+                    if before == after && (previous.is_none() || current.is_none()) {
+                        let thinking = previous.or(current);
+                        prior.raw.reasoning_output_tokens = thinking;
+                        prior.tokens.reasoning_output_tokens = thinking;
+                        row.raw.reasoning_output_tokens = thinking;
+                    }
+                }
                 if prior.raw == row.raw && prior.resolved_model == row.resolved_model {
                     prior.message_id = prior.message_id.take().or(row.message_id);
                     prior.request_id = prior.request_id.take().or(row.request_id);

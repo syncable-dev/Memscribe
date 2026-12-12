@@ -105,6 +105,11 @@ fn claude(
 ) -> Result<UsageObservation, UsageError> {
     let msg = &v["message"];
     let mut raw = counters(&msg["usage"]);
+    // Anthropic reports the reasoning subset on the final message update.
+    // output_tokens already includes it. Preserve an explicit zero.
+    if let Some(thinking) = msg["usage"]["output_tokens_details"]["thinking_tokens"].as_u64() {
+        raw.reasoning_output_tokens = Some(thinking);
+    }
     if raw.cache_creation_input_tokens.is_none() {
         raw.cache_creation_input_tokens = raw
             .cache_write5m_tokens

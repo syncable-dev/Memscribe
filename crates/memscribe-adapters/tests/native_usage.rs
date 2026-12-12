@@ -78,6 +78,38 @@ fn tool_updates_pair_by_session_and_call_without_copying_arguments() {
 }
 
 #[test]
+fn claude_thinking_is_an_output_subset_even_when_explicitly_zero() {
+    let mut message: Value = serde_json::from_str(
+        include_str!("fixtures/claude-usage.jsonl")
+            .lines()
+            .next()
+            .unwrap(),
+    )
+    .unwrap();
+    let usage = &mut message["message"]["usage"];
+    usage
+        .as_object_mut()
+        .unwrap()
+        .remove("reasoning_output_tokens");
+    let initial = message.clone();
+    message["uuid"] = json!("final-block");
+    let mut again = initial.clone();
+    again["uuid"] = json!("following-block");
+    for thinking in [388, 0] {
+        message["message"]["usage"]["output_tokens_details"] = json!({"thinking_tokens":thinking});
+        let rows = read(
+            SourceKind::ClaudeCode,
+            &[initial.clone(), message.clone(), again.clone()],
+        );
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].coverage, Coverage::Complete);
+        assert_eq!(rows[0].tokens.reasoning_output_tokens, Some(thinking));
+        assert_eq!(rows[0].tokens.output_tokens, Some(3042));
+        assert_eq!(rows[0].tokens.total_tokens, Some(118232));
+    }
+}
+
+#[test]
 fn parallel_tools_and_resume_without_edits() {
     let input = include_str!("fixtures/claude-usage.jsonl")
         .lines()
