@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:memscribe:usage-observation:v1",
+  "title": "UsageObservation v1",
+  "description": "Device-local numeric usage evidence. Counters are safe integers. Enforce arithmetic and replay invariants with the v1 reader.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "normalizerVersion",
+    "context",
+    "source",
+    "observedAtMs",
+    "sessionId",
+    "eventId",
+    "segmentId",
+    "intervalId",
+    "sequence",
+    "mode",
+    "scope",
+    "finality",
+    "inputBasis",
+    "raw",
+    "tokens",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "normalizerVersion": {
+      "const": 1
+    },
+    "context": {"$ref": "#/definitions/context"},
+    "source": {"$ref": "#/definitions/source"},
+    "observedAtMs": {"$ref": "#/definitions/count"},
+    "sessionId": {"$ref": "#/definitions/id"},
+    "eventId": {"$ref": "#/definitions/id"},
+    "segmentId": {"$ref": "#/definitions/id"},
+    "intervalId": {"$ref": "#/definitions/id"},
+    "sequence": {"$ref": "#/definitions/count"},
+    "turnId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "requestId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "messageId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "parentId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "runId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "requestedModel": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "resolvedModel": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "effort": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+    "mode": {
+      "enum": [
+        "delta",
+        "cumulative"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "request",
+        "turn",
+        "main_loop",
+        "attempt",
+        "session"
+      ]
+    },
+    "finality": {
+      "enum": [
+        "provisional",
+        "final"
+      ]
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "completed",
+            "failed",
+            "cancelled",
+            "interrupted"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "inputBasis": {
+      "enum": [
+        "inclusive",
+        "fresh",
+        "unknown"
+      ]
+    },
+    "raw": {"$ref": "#/definitions/counters"},
+    "tokens": {"$ref": "#/definitions/counters"},
+    "coverage": {
+      "enum": [
+        "complete",
+        "partial",
+        "unavailable"
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "not_reported",
+            "unsupported",
+            "missing_counters",
+            "unknown_basis",
+            "missing_baseline",
+            "ambiguous_scope",
+            "mixed_models",
+            "truncated",
+            "deferred",
+            "conflict"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reportedFee": {"anyOf": [{"$ref": "#/definitions/fee"}, {"type": "null"}]},
+    "rateRef": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]}
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:/@+~-]{0,191}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspaceId"
+      ],
+      "properties": {
+        "workspaceId": {"$ref": "#/definitions/id"},
+        "tenantId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+        "projectId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+        "repositoryId": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collector",
+        "harness",
+        "adapter",
+        "adapterVersion"
+      ],
+      "properties": {
+        "collector": {
+          "enum": [
+            "memscribe",
+            "formation"
+          ]
+        },
+        "harness": {"$ref": "#/definitions/id"},
+        "adapter": {"$ref": "#/definitions/id"},
+        "adapterVersion": {"$ref": "#/definitions/id"},
+        "provider": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]}
+      }
+    },
+    "counters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inputTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "outputTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "cachedInputTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "cacheCreationInputTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "cacheWrite5mTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "cacheWrite1hTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "reasoningOutputTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]},
+        "totalTokens": {"anyOf": [{"$ref": "#/definitions/count"}, {"type": "null"}]}
+      }
+    },
+    "fee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,12})?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
+}
