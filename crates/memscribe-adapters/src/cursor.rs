@@ -597,6 +597,12 @@ fn normalize_bubble(composer_id: &str, bubble: &Bubble) -> Value {
     record.insert("sessionId".into(), Value::String(composer_id.to_string()));
     record.insert("composerId".into(), Value::String(composer_id.to_string()));
     record.insert("bubbleId".into(), Value::String(bubble.bubble_id.clone()));
+    if let Some(counts) = obj
+        .and_then(|o| o.get("usage"))
+        .and_then(crate::usage::numeric_fields)
+    {
+        record.insert("usage".into(), counts);
+    }
     record.insert("text".into(), Value::String(text));
 
     // A bubble carries at most one tool call (Cursor stores one tool per

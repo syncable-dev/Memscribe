@@ -289,6 +289,16 @@ fn read_native(path: &Path) -> rusqlite::Result<Vec<Value>> {
                 "ts": ts,
             });
             if let Some(obj) = record.as_object_mut() {
+                if role == "assistant" {
+                    if let Some(tokens) = crate::usage::numeric_fields(&data["tokens"]) {
+                        obj.insert("tokens".into(), tokens);
+                    }
+                    for field in ["modelID", "providerID"] {
+                        if let Some(id) = data[field].as_str() {
+                            obj.insert(field.into(), Value::String(id.to_string()));
+                        }
+                    }
+                }
                 if !tool_calls.is_empty() {
                     obj.insert("toolCalls".to_string(), Value::Array(tool_calls));
                 }
@@ -644,6 +654,23 @@ mod tests {
             compressed: false,
         };
         let records = OpenCodeAdapter.read_native(&handle).expect("read ok");
+        let usage = crate::usage::capture_usage(
+            &OpenCodeAdapter,
+            &records,
+            &memscribe_core::usage::UsageContext {
+                workspace_id: "fixture".into(),
+                ..Default::default()
+            },
+            &mut Default::default(),
+            false,
+        )
+        .unwrap();
+        assert_eq!(usage.observations.len(), 1);
+        assert_eq!(usage.observations[0].tokens.total_tokens, Some(2));
+        assert_eq!(
+            usage.observations[0].resolved_model.as_deref(),
+            Some("claude")
+        );
         let mut ctx = ParseCtx::new();
         let mut events = Vec::new();
         for r in &records {

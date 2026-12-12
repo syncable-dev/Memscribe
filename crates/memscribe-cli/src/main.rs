@@ -25,6 +25,25 @@ struct Cli {
     command: Command,
 }
 
+#[derive(clap::Args, Debug)]
+struct UsageBinding {
+    /// Local project that owns the observations.
+    #[arg(long)]
+    project_id: Option<String>,
+    /// Assign only the explicitly selected session interval to this Formation attempt.
+    #[arg(long, requires_all = ["project_id", "session_id", "first_event_id", "last_event_id"])]
+    run_id: Option<String>,
+    #[arg(long, requires = "run_id")]
+    session_id: Option<String>,
+    #[arg(long, requires = "run_id")]
+    first_event_id: Option<String>,
+    #[arg(long, requires = "run_id")]
+    last_event_id: Option<String>,
+    /// Append a separate numeric activity record for this bounded attempt.
+    #[arg(long, requires = "run_id")]
+    include_steps: bool,
+}
+
 #[derive(Subcommand, Debug)]
 enum Command {
     /// Run the tailers + hook server; the steady-state capture daemon.
@@ -60,6 +79,22 @@ enum Command {
         /// Do not run the redaction pass (emit verbatim).
         #[arg(long)]
         no_redact: bool,
+    },
+    /// Emit device-local usage NDJSON for a transcript approved for this workspace.
+    Usage {
+        file: PathBuf,
+        #[arg(long = "as", value_name = "TOOL")]
+        source: Option<String>,
+        #[arg(long)]
+        workspace_id: String,
+        #[command(flatten)]
+        binding: UsageBinding,
+        /// Explicitly resume an existing Codex thread. Never assume a zero baseline.
+        #[arg(long)]
+        resumed: bool,
+        /// Local Codex checkpoint file for incremental reads.
+        #[arg(long)]
+        checkpoint: Option<PathBuf>,
     },
     /// Re-run preparation over a historical session (file path).
     Replay {
@@ -132,6 +167,21 @@ fn main() -> Result<()> {
 
     let cli = Cli::parse();
     match cli.command {
+        Command::Usage {
+            file,
+            source,
+            workspace_id,
+            binding,
+            resumed,
+            checkpoint,
+        } => cmd_usage(
+            &file,
+            source.as_deref(),
+            workspace_id,
+            binding,
+            resumed,
+            checkpoint.as_deref(),
+        ),
         Command::Parse {
             file,
             source,
@@ -213,6 +263,126 @@ fn infer_source(file: &Path) -> Option<SourceKind> {
         return None;
     };
     Some(inferred)
+}
+
+fn cmd_usage(
+    file: &Path,
+    source: Option<&str>,
+    workspace_id: String,
+    binding: UsageBinding,
+    resumed: bool,
+    checkpoint: Option<&Path>,
+) -> Result<()> {
+    use memscribe_adapters::usage::{capture_usage, CodexCheckpoints};
+    use std::io::Write;
+    let kind = resolve_source(source, file)?;
+    let adapter = memscribe_adapters::adapter_for(kind)
+        .ok_or_else(|| anyhow!("the `{kind}` adapter is not compiled into this build"))?;
+    if kind != SourceKind::Codex && (checkpoint.is_some() || resumed) {
+        bail!("--checkpoint and --resumed are specific to Codex");
+    }
+    let mut state: CodexCheckpoints = match checkpoint {
+        Some(path) if path.try_exists()? => serde_json::from_slice(&std::fs::read(path)?)?,
+        _ => CodexCheckpoints::default(),
+    };
+    let records = if file
+        .extension()
+        .is_some_and(|ext| ext == "jsonl" || ext == "ndjson")
+    {
+        memscribe_io::read_records(file)?
+    } else {
+        read_store(adapter.as_ref(), kind, file)?
+    };
+    let context = memscribe_core::usage::UsageContext {
+        workspace_id,
+        project_id: binding.project_id,
+        ..Default::default()
+    };
+    let result = capture_usage(adapter.as_ref(), &records, &context, &mut state, resumed)?;
+    let mut rows = result.observations;
+    if let Some(run_id) = &binding.run_id {
+        rows.retain(|row| Some(&row.session_id) == binding.session_id.as_ref());
+        let boundary = |id: Option<&String>| -> Result<usize> {
+            let mut found = rows
+                .iter()
+                .enumerate()
+                .filter(|(_, row)| Some(&row.event_id) == id);
+            let (index, _) = found.next().context("missing usage interval boundary")?;
+            if found.next().is_some() {
+                bail!("ambiguous usage interval boundary");
+            }
+            Ok(index)
+        };
+        let start = boundary(binding.first_event_id.as_ref())?;
+        let end = boundary(binding.last_event_id.as_ref())?;
+        if start > end {
+            bail!("reversed usage interval");
+        }
+        rows.truncate(end + 1);
+        rows.drain(..start);
+        for row in &mut rows {
+            row.run_id = Some(run_id.clone());
+            row.validate()?;
+        }
+    }
+    let mut out = std::io::stdout().lock();
+    for row in &rows {
+        serde_json::to_writer(&mut out, &row)?;
+        writeln!(out)?;
+    }
+    if binding.include_steps {
+        let first = rows.first().context("missing usage interval")?;
+        let last = rows.last().context("missing usage interval")?;
+        let message_seq: std::collections::HashMap<_, _> = rows
+            .iter()
+            .filter_map(|row| row.message_id.as_ref().map(|m| (m, row.sequence)))
+            .collect();
+        let mut entries = Vec::new();
+        let mut truncated = false;
+        for boundary in result
+            .boundaries
+            .iter()
+            .filter(|b| b.session_id == first.session_id)
+        {
+            // A streamed assistant request may span several records, each
+            // starting a different parallel call. Use its parent when known.
+            let sequence = if let Some(message) = &boundary.message_id {
+                let Some(seq) = message_seq.get(message) else {
+                    continue;
+                };
+                *seq
+            } else {
+                if boundary.sequence < first.sequence || boundary.sequence > last.sequence {
+                    continue;
+                }
+                boundary.sequence
+            };
+            if entries.len() >= 4096 {
+                truncated = true;
+                break;
+            }
+            entries.push(serde_json::json!({"sequence":sequence,"action":boundary.action,"status":boundary.status}));
+        }
+        serde_json::to_writer(
+            &mut out,
+            &serde_json::json!({
+                "kind":"usage_steps","version":1,"workspaceId":first.context.workspace_id,
+                "projectId":first.context.project_id,"runId":first.run_id,"sessionId":first.session_id,
+                "harness":first.source.harness,"firstEventId":first.event_id,"lastEventId":last.event_id,
+                "entries":entries,"truncated":truncated
+            }),
+        )?;
+        writeln!(out)?;
+    }
+    out.flush()?;
+    // Filtering must not advance past records excluded from this export.
+    if let Some(path) = checkpoint.filter(|_| binding.run_id.is_none()) {
+        let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+        serde_json::to_writer(&mut tmp, &state)?;
+        tmp.as_file().sync_all()?;
+        tmp.persist(path)?;
+    }
+    Ok(())
 }
 
 fn cmd_parse(file: &Path, source: Option<&str>, no_redact: bool) -> Result<()> {

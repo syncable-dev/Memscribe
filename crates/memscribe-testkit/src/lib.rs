@@ -71,7 +71,7 @@ pub fn count_input_records(tool: SourceKind, bytes: &[u8], path: &Path) -> usize
 }
 
 /// Load raw records the same way production would for this tool/path.
-fn records_for(tool: SourceKind, bytes: &[u8], path: &Path) -> Vec<RawRecord> {
+pub fn records_for(tool: SourceKind, bytes: &[u8], path: &Path) -> Vec<RawRecord> {
     let adapter = adapter_for(tool).expect("adapter feature must be enabled for this tool");
 
     if adapter.store_reader() == StoreReader::Native

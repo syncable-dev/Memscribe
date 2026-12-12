@@ -20,8 +20,6 @@ impl UsageObservation {
         let EventKind::AssistantTurn { model, usage, .. } = &event.kind else {
             return Ok(None);
         };
-        require(!event.session_id.trim().is_empty() && !event.event_id.trim().is_empty())?;
-        let harness = event.source.as_str();
         let raw = usage
             .as_ref()
             .map(|u| TokenCounters {
@@ -43,6 +41,19 @@ impl UsageObservation {
         } else {
             InputBasis::Inclusive
         };
+        Self::from_counters(event, context, model.clone(), raw, input_basis).map(Some)
+    }
+
+    /// Project native evidence even when the record carries no assistant text.
+    pub fn from_counters(
+        event: &CaptureEvent,
+        context: UsageContext,
+        model: Option<String>,
+        raw: TokenCounters,
+        input_basis: InputBasis,
+    ) -> Result<Self, UsageError> {
+        require(!event.session_id.trim().is_empty() && !event.event_id.trim().is_empty())?;
+        let harness = event.source.as_str();
         let tokens = raw.normalize(input_basis)?;
         let (coverage, reason) = if raw == TokenCounters::default() {
             (Coverage::Unavailable, Some(CoverageReason::NotReported))
@@ -80,7 +91,7 @@ impl UsageObservation {
             request_id: None,
             run_id: None,
             requested_model: None,
-            resolved_model: model.clone().filter(|s| valid_id(s)),
+            resolved_model: model.filter(|s| valid_id(s)),
             effort: None,
             scope: UsageScope::Turn,
             mode: CounterMode::Delta,
@@ -95,6 +106,6 @@ impl UsageObservation {
             rate_ref: None,
         };
         row.validate()?;
-        Ok(Some(row))
+        Ok(row)
     }
 }

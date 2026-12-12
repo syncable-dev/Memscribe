@@ -163,6 +163,7 @@ cargo deny check
 |:--------|:-------------|
 | `memscribe watch [--tools …] [--sink …] [--out …]` | The steady-state capture daemon: tail transcripts, write nodes. |
 | `memscribe parse <file> [--as <tool>]` | One-shot parse a transcript to NDJSON (the workhorse for tests/debugging). |
+| `memscribe usage <file> --workspace-id <id> [--as <tool>]` | Emit [device-local token observations](USAGE.md) before decision filtering. |
 | `memscribe replay <file>` | Re-run preparation over a historical session. |
 | `memscribe verify [--capture <file> --as <tool>]` | Run the conformance summary; `--capture` snapshots a live session into a fixture. |
 | `memscribe redact <file> [--no-content]` | Show what the redaction pass would strip. |
