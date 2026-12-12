@@ -12,7 +12,7 @@ The first command produces four rows. The first request appears in two assistant
 
 ## Bind a Formation attempt
 
-In the task inspector, open the **Usage** row and expand **Import MemScribe usage** to get the workspace, project and run IDs. First inspect the approved numeric export for that workspace. Use the actual provider session and the first and last event IDs of the pass. A single event uses the same boundary twice. Do not select by recency when the transcript spans retries.
+Formation checks local Nest observations automatically when a compatible MemCortex reader and an authorized store are available. No user action is required. The command below is a developer diagnostic for an approved numeric export. Supply the actual workspace, project, run, provider session and first and last event IDs. A single event uses the same boundary twice. Do not select by recency when the transcript spans retries.
 
 ```sh
 memscribe usage transcript.jsonl --as claude_code --workspace-id WORKSPACE --project-id PROJECT --run-id RUN --session-id SESSION --first-event-id FIRST --last-event-id LAST --include-steps > run.ndjson
@@ -22,7 +22,7 @@ The optional `--include-steps` flag requires a bound run. It appends one `usage_
 
 Formation counts one model request and two parallel tool calls as three steps. Only usage observations carry tokens. Tool results update their original actions. Context compactions are exported as metadata and excluded from the count. Aggregate usage alone cannot supply an exact request count.
 
-Select the resulting UTF-8 NDJSON in the inspector. The command rejects an absent, repeated or reversed boundary and only binds the selected session. The caller must establish that the range covers the attempt. For Codex, supply a trusted checkpoint and `--resumed` where applicable. A filtered export reads a checkpoint without advancing it past excluded records. The ordinary unfiltered command still advances the checkpoint after a successful flush.
+The local reconciliation API accepts the UTF-8 NDJSON records. The command rejects an absent, repeated or reversed boundary and only binds the selected session. The caller must establish that the range covers the attempt. For Codex, supply a trusted checkpoint and `--resumed` where applicable. A filtered export reads a checkpoint without advancing it past excluded records. The ordinary unfiltered command still advances the checkpoint after a successful flush.
 
 Model, configured reasoning effort and measured reasoning output tokens are separate evidence. A Codex rollout can supply the model and effort in its turn context. An app-server [model reroute](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/schema/typescript/v2/ModelReroutedNotification.ts) supplies the new model without a new effort. Copilot [session events](https://github.com/github/copilot-sdk/blob/main/nodejs/src/generated/session-events.ts) apply a setting to matching root requests only. A shutdown total can include several settings. Neither an effort level nor hidden thinking text is converted into tokens.
 
