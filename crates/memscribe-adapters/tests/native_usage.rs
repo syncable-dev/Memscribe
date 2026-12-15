@@ -78,6 +78,50 @@ fn tool_updates_pair_by_session_and_call_without_copying_arguments() {
 }
 
 #[test]
+fn claude_transcript_links_are_not_child_runs() {
+    let mut root = json!({
+        "type":"assistant","uuid":"response","sessionId":"s","requestId":"req",
+        "timestamp":"2026-12-15T12:00:00Z","parentUuid":"attachment","isSidechain":false,
+        "message":{"role":"assistant","id":"msg","model":"sonnet","stop_reason":"end_turn",
+            "content":[{"type":"text","text":"PRIVATE"}],
+            "usage":{"input_tokens":2,"output_tokens":11,"cache_read_input_tokens":0,
+                "cache_creation_input_tokens":648,
+                "cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":648},
+                "output_tokens_details":{"thinking_tokens":0}}}
+    });
+    let one = |v: &Value| {
+        let rows = read(SourceKind::ClaudeCode, std::slice::from_ref(v));
+        assert_eq!(rows.len(), 1);
+        rows.into_iter().next().unwrap()
+    };
+    let row = one(&root);
+    assert_eq!(row.parent_id, None);
+    assert_eq!(row.run_id, None);
+    assert_eq!(row.coverage, Coverage::Complete);
+    assert_eq!(row.tokens.total_tokens, Some(661));
+    assert_eq!(row.tokens.cache_write1h_tokens, Some(648));
+    assert_eq!(row.message_id.as_deref(), Some("msg"));
+
+    // Missing or ambiguous sidechain evidence must never promote a child.
+    for (field, value) in [
+        ("isSidechain", json!(true)),
+        ("isSidechain", Value::Null),
+        ("agentId", json!("child")),
+        ("parent_tool_use_id", json!("tool")),
+        ("parentToolUseId", json!("tool")),
+    ] {
+        let mut v = root.clone();
+        v[field] = value;
+        assert!(one(&v).parent_id.is_some(), "{field}");
+    }
+    root["parentUuid"] = Value::Null;
+    root["isSidechain"] = json!(true);
+    assert_eq!(one(&root).reason, Some(CoverageReason::AmbiguousScope));
+    root["agentId"] = json!("child");
+    assert_eq!(one(&root).run_id.as_deref(), Some("child"));
+}
+
+#[test]
 fn claude_thinking_is_an_output_subset_even_when_explicitly_zero() {
     let mut message: Value = serde_json::from_str(
         include_str!("fixtures/claude-usage.jsonl")
