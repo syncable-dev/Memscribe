@@ -49,6 +49,17 @@ fn assert_all_lines_are_json_objects(stdout: &[u8]) {
 }
 
 #[test]
+fn nested_adapter_directory_wins_over_the_outer_worktree() {
+    let folder = tempfile::tempdir().unwrap();
+    let nested = folder.path().join(".codex/worktrees/demo/claude_code/2.0");
+    std::fs::create_dir_all(&nested).unwrap();
+    let file = nested.join("conversation.jsonl");
+    std::fs::copy(claude_fixture(), &file).unwrap();
+    let result = memscribe().arg("parse").arg(file).assert().success();
+    assert_all_lines_are_json_objects(&result.get_output().stdout);
+}
+
+#[test]
 fn parse_fixture_emits_valid_ndjson() {
     let assert = memscribe()
         .arg("parse")

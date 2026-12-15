@@ -453,6 +453,12 @@ fn expand_thread(thread: &ThreadRow, file: &Path, line_no: &mut u64, out: &mut V
             None => "zed".into(),
         }),
     );
+    if let Some(counts) = blob_obj
+        .and_then(|o| o.get("cumulative_token_usage"))
+        .and_then(crate::usage::numeric_fields)
+    {
+        header.insert("cumulative_token_usage".into(), counts);
+    }
     push_record(out, file, line_no, &Value::Object(header));
 
     // 2) The messages.

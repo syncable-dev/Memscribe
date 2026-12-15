@@ -421,7 +421,7 @@ fn push_part(buf: &mut String, s: &str) {
 }
 
 /// A flat view over a GenAI record's attributes, hiding the flat-vs-OTLP shape.
-struct Attrs<'a> {
+pub(crate) struct Attrs<'a> {
     /// The flat record object, when the record is already flat.
     flat: Option<&'a serde_json::Map<String, Value>>,
     /// Materialized {key → value} from the OTLP `attributes` array, when nested.
@@ -431,7 +431,7 @@ struct Attrs<'a> {
 }
 
 impl<'a> Attrs<'a> {
-    fn from_record(value: &'a Value) -> Self {
+    pub(crate) fn from_record(value: &'a Value) -> Self {
         // OTLP nested: an `attributes: [{key, value:{...}}]` array.
         if let Some(arr) = value.get("attributes").and_then(Value::as_array) {
             let mut map = std::collections::HashMap::new();
@@ -466,7 +466,7 @@ impl<'a> Attrs<'a> {
         self.nested.as_ref().and_then(|m| m.get(key))
     }
 
-    fn str(&self, key: &str) -> Option<&str> {
+    pub(crate) fn str(&self, key: &str) -> Option<&str> {
         self.value(key).and_then(Value::as_str)
     }
 
@@ -474,7 +474,7 @@ impl<'a> Attrs<'a> {
         self.value(key).and_then(Value::as_array)
     }
 
-    fn u64(&self, key: &str) -> Option<u64> {
+    pub(crate) fn u64(&self, key: &str) -> Option<u64> {
         let v = self.value(key)?;
         if let Some(n) = v.as_u64() {
             return Some(n);
