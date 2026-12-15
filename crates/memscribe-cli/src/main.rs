@@ -236,6 +236,15 @@ fn resolve_source(source: Option<&str>, file: &Path) -> Result<SourceKind> {
 /// Best-effort tool inference from a transcript path. Returns `None` when no
 /// marker is recognizable (the caller decides whether that is fatal).
 fn infer_source(file: &Path) -> Option<SourceKind> {
+    // A checkout inside an agent's worktree can hold transcripts from
+    // other providers. Prefer the closest explicit adapter directory.
+    for parent in file.ancestors().skip(1) {
+        if let Some(name) = parent.file_name().and_then(|s| s.to_str()) {
+            if let Some(kind) = SourceKind::parse(name.trim_start_matches('.')) {
+                return Some(kind);
+            }
+        }
+    }
     let p = file.to_string_lossy().to_ascii_lowercase();
     let inferred = if p.contains(".codex") || p.contains("codex") {
         SourceKind::Codex
