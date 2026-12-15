@@ -127,6 +127,18 @@ fn claude(
     row.request_id = field(v, "requestId").or_else(|| field(v, "request_id"));
     row.scope = UsageScope::Request;
     row.run_id = field(v, "agentId");
+    // CaptureEvent.parent_id is the preceding transcript UUID, even on a
+    // normal main-thread reply. Usage matching reserves parent_id for nested
+    // work. Only clear the transcript link when the source confirms a root.
+    let parent_tool = !v["parent_tool_use_id"].is_null() || !v["parentToolUseId"].is_null();
+    if v["isSidechain"] == false && v["agentId"].is_null() && !parent_tool {
+        row.parent_id = None;
+    } else if (v["isSidechain"] == true || parent_tool || !v["agentId"].is_null())
+        && row.run_id.is_none()
+        && row.parent_id.is_none()
+    {
+        flag(&mut row, CoverageReason::AmbiguousScope);
+    }
     row.outcome =
         if v["isApiErrorMessage"] == true || v["is_error"] == true || msg["stop_reason"] == "error"
         {
