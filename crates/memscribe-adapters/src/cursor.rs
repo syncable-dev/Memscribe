@@ -1175,13 +1175,13 @@ mod tests {
 
     #[test]
     fn composer_lookup_does_not_scan_unrelated_rows() {
-        let conn = populated_key_store();
+        let mut conn = populated_key_store();
         conn.execute(
             "INSERT INTO cursorDiskKV VALUES (?1, ?2)",
             rusqlite::params!["composerData:session", r#"{"composerId":"session"}"#],
         )
         .unwrap();
-        conn.progress_handler(1000, Some(|| true));
+        conn.progress_handler(1000, Some(|| true)).unwrap();
 
         let composers = load_composers(&conn).expect("indexed lookup fits the instruction budget");
 
@@ -1191,13 +1191,13 @@ mod tests {
 
     #[test]
     fn bubble_lookup_does_not_scan_unrelated_rows() {
-        let conn = populated_key_store();
+        let mut conn = populated_key_store();
         conn.execute(
             "INSERT INTO cursorDiskKV VALUES (?1, ?2)",
             rusqlite::params!["bubbleId:session:message", r#"{"text":"preserved"}"#],
         )
         .unwrap();
-        conn.progress_handler(1000, Some(|| true));
+        conn.progress_handler(1000, Some(|| true)).unwrap();
 
         let bubbles = load_bubbles(&conn, "session");
 

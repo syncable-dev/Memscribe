@@ -251,7 +251,11 @@ fn read_native(path: &Path) -> rusqlite::Result<Vec<Value>> {
             let counts = stmt.query_row([&session_id], |row| {
                 let mut counts = serde_json::Map::new();
                 for (i, key) in fields.iter().enumerate() {
-                    if let Ok(n) = row.get::<_, u64>(i) {
+                    if let Some(n) = row
+                        .get::<_, i64>(i)
+                        .ok()
+                        .and_then(|v| u64::try_from(v).ok())
+                    {
                         counts.insert((*key).into(), Value::from(n));
                     }
                 }
