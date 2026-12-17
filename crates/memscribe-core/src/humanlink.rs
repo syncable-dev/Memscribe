@@ -665,10 +665,13 @@ static ASSENT: Rx = Rx::new(r"(?i)^\W*(good|confirm)[.!]*$");
 static RULE: Rx = Rx::new(
     r"(?i)(from now on|going forward|from here on|as a rule|fremover|fra nu af|(never|aldrig) (again |ever )?(use|add|touch|change|edit|commit|push|delete|remove|call|run|write|import|merge|deploy|bump|skip|disable|bruge?|tilføje?|ændre?|slette?)|(always|altid) (use|add|run|check|keep|write|make|call|ask|commit|test|verify|bruge?|kør|tjek)|don'?t ever|do not ever|must (always|never))",
 );
-// A later hold also qualifies an explicit prefix such as "Approved, but ...".
-static HOLD: Rx = Rx::new(
-    r"(?i)\b(do not|don['’]?t|not yet|hold off|hold on|please wait|wait for review)\b|(?:^|[,.!;:—-] *|\bbut )(?:please )?(wait|stop|pause)\b",
-);
+// Distinguish a hold on proceeding from rejection of an alternative
+// ("Agreed, do not add X. Wire up Y.").
+static HOLD: Rx = Rx::new(concat!(
+    r"(?i)\b(not yet|hold off|hold on|please wait|wait for review)\b",
+    r"|(?:[,.!;:—-] *|\bbut )(wait|stop|pause)\b",
+    r"|\b(do not|don['’]?t) (implement|proceed|start|continue|go ahead|do (it|that)|ship|merge|deploy|commit|push)\b",
+));
 
 /// A status ping, on whitespace-normalized words.
 fn is_status(w: &str) -> bool {
@@ -1277,6 +1280,7 @@ mod tests {
             "Confirmed.",
             "I approve using PostgreSQL for this service.",
             "Yes, drop it.",
+            "Agreed, do not add Memcached. Wire up Redis.",
             "I approve adding a wait queue.",
             "Yes, use the no-cache option.",
             "ok go",
