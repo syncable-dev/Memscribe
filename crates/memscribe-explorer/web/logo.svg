@@ -1,0 +1,9 @@
+<svg width="64" height="64" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Memscribe">
+  <rect width="120" height="120" rx="28" fill="#0A1628"/>
+  <circle cx="60" cy="60" r="48" fill="none" stroke="#00D4B8" stroke-width="3" opacity="0.35"/>
+  <line x1="60" y1="27" x2="60" y2="59" stroke="#00D4B8" stroke-width="14" stroke-linecap="round"/>
+  <line x1="53" y1="36" x2="67" y2="36" stroke="#0A1628" stroke-width="3.6"/>
+  <path d="M 52 59 L 68 59 L 60 89 Z" fill="#00D4B8"/>
+  <line x1="60" y1="67" x2="60" y2="85" stroke="#0A1628" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M 40 98 Q 60 93 80 98" fill="none" stroke="#5FE9D6" stroke-width="3.4" stroke-linecap="round"/>
+</svg>

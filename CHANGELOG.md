@@ -67,6 +67,15 @@ or adapt to an incompatible event schema independently of the crate version.
   precision / recall 74% / 62% without it, 80% / 77% with it). Not part of the
   decision's identity; redacted like the epitome. Additive (`serde(default)`,
   skipped when absent).
+- **`memscribe explore <STORE>`: browse a capture store in the browser.** A new
+  `memscribe-explorer` crate serves a read-only web UI over a store `watch` or
+  `git` wrote (SQLite or NDJSON): an overview, every session as a timeline,
+  decisions with the options weighed and the edits they produced, the marked
+  conversation spans, and every edit with its diff and the turns behind it,
+  plus one search box over all of it (⌘K). It re-reads the store when a writer
+  appends, so new captures show up while it runs. Binds to `127.0.0.1:7878` by
+  default and answers only requests addressed to a loopback name; `--host`
+  opens it to the network, with a warning. No new output: it only reads.
 
 ### Changed
 - **The decision binder links the agent's decisions only** in sessions the

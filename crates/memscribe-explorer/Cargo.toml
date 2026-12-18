@@ -1,0 +1,26 @@
+[package]
+name = "memscribe-explorer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A local, read-only web explorer over a Memscribe capture store: decisions, conversations, edits, and the links between them."
+
+[lints]
+workspace = true
+
+[dependencies]
+memscribe-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+time = { workspace = true }
+thiserror = { workspace = true }
+rusqlite = { workspace = true }
+tiny_http = { workspace = true }
+form_urlencoded = { workspace = true }
+
+[dev-dependencies]
+memscribe-sink = { workspace = true }
+memscribe-testkit = { workspace = true }
+tempfile = { workspace = true }
