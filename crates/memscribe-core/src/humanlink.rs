@@ -657,15 +657,21 @@ static IMPERATIVE: Rx = Rx::new(
 static FILLER: Rx =
     Rx::new(r"(?i)^\W*((well+|wait|ok(ay)?|hmm+|so|but|and|also|hold on|btw)\b[\s,.!]*)+");
 static APPROVE: Rx = Rx::new(
-    r"(?i)^\W*(yes|yeah|yep|yup|ok|okay|sure|go ahead|go for it|go on|do it|do that|do so|sounds good|looks good|lgtm|approved?|perfect|great|good|correct|exactly|right|please do|proceed|continue|ship it|agreed?|fine|ja|jep|option \w+|[1-9a-d]\)?)\b",
+    r"(?i)^\W*(yes|yeah|yep|yup|ok|okay|sure|go ahead|go for it|go on|do it|do that|do so|sounds good|looks good|lgtm|approved?|perfect|great|good to go|good,? go ahead|correct|exactly|right|please do|proceed|continue|ship it|agreed?|fine|ja|jep|option \w+|[1-9a-d]\)?)\b",
 );
-static APPROVE_WORD: Rx = Rx::new(r"(?i)^\W*(accept|approved?|i approve|confirm(ed)?)\b");
+static APPROVE_WORD: Rx = Rx::new(r"(?i)^\W*(accept|approved?|i approve|confirmed)\b");
+// Bare assent is different from a greeting or an instruction to confirm a fact.
+static ASSENT: Rx = Rx::new(r"(?i)^\W*(good|confirm)[.!]*$");
 static RULE: Rx = Rx::new(
     r"(?i)(from now on|going forward|from here on|as a rule|fremover|fra nu af|(never|aldrig) (again |ever )?(use|add|touch|change|edit|commit|push|delete|remove|call|run|write|import|merge|deploy|bump|skip|disable|bruge?|tilføje?|ændre?|slette?)|(always|altid) (use|add|run|check|keep|write|make|call|ask|commit|test|verify|bruge?|kør|tjek)|don'?t ever|do not ever|must (always|never))",
 );
-static REJECT: Rx = Rx::new(
-    r"(?i)^\W*(no|nope|nah|don'?t|do not|stop|wait|revert|undo|wrong|not like|not what|nej)\b",
-);
+// Distinguish a hold on proceeding from rejection of an alternative
+// ("Agreed, do not add X. Wire up Y.").
+static HOLD: Rx = Rx::new(concat!(
+    r"(?i)\b(not yet|hold off|hold on|please wait|wait for review)\b",
+    r"|(?:[,.!;:—-] *|\bbut )(wait|stop|pause)\b",
+    r"|\b(do not|don['’]?t) (implement|proceed|start|continue|go ahead|do (it|that)|ship|merge|deploy|commit|push)\b",
+));
 
 /// A status ping, on whitespace-normalized words.
 fn is_status(w: &str) -> bool {
@@ -785,12 +791,10 @@ fn is_rule(w: &str) -> bool {
 
 /// A go-ahead: "yes", "ok go ahead", "approved".
 fn is_approval(w: &str) -> bool {
-    if w.is_empty() {
-        return false;
-    }
-    let kind_approve =
-        !REJECT.get().is_match(w) && APPROVE.get().is_match(w) && w.chars().count() <= 240;
-    kind_approve || APPROVE_WORD.get().is_match(w)
+    let affirmative = APPROVE_WORD.get().is_match(w)
+        || ASSENT.get().is_match(w)
+        || (APPROVE.get().is_match(w) && w.chars().count() <= 240);
+    affirmative && !w.ends_with('?') && !HOLD.get().is_match(w)
 }
 
 /// The human's words in a typed turn the way the research rule read them:
@@ -1249,6 +1253,64 @@ mod tests {
         ];
         let links = run(&turns, &[(5, &d)]);
         assert_eq!(links[0].governing, 1);
+    }
+
+    #[test]
+    fn approval_depends_on_the_reply_beyond_its_first_word() {
+        for words in [
+            "Good morning.",
+            "Good question. Please wait for review.",
+            "Good catch!",
+            "Confirm whether the migration has already run.",
+            "Confirm the current version.",
+            "Approved?",
+            "Looks good, but do not implement this yet.",
+            "I approve the plan, but don't proceed.",
+        ] {
+            assert_ne!(
+                human(1, words).stand.unwrap().kind,
+                StandKind::Approval,
+                "{words}"
+            );
+        }
+        for words in [
+            "Good!",
+            "Good to go.",
+            "Good, go ahead.",
+            "Confirmed.",
+            "I approve using PostgreSQL for this service.",
+            "Yes, drop it.",
+            "Agreed, do not add Memcached. Wire up Redis.",
+            "I approve adding a wait queue.",
+            "Yes, use the no-cache option.",
+            "ok go",
+        ] {
+            assert_eq!(
+                human(1, words).stand.unwrap().kind,
+                StandKind::Approval,
+                "{words}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_hold_overrides_even_an_explicit_approval_prefix() {
+        for prefix in ["OK", "Looks good", "Approved", "I approve"] {
+            for join in [", but ", ".  ", " — ", "\n"] {
+                for hold in [
+                    "do not implement",
+                    "DON’T proceed",
+                    "please wait",
+                    "hold off",
+                    "not yet",
+                ] {
+                    let words = format!("{prefix}{join}{hold}.");
+                    let stand = human(1, &words).stand.unwrap();
+                    assert_ne!(stand.kind, StandKind::Approval, "{words}");
+                    assert_eq!(stand.words, words);
+                }
+            }
+        }
     }
 
     #[test]

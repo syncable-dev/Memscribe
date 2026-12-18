@@ -1837,6 +1837,47 @@ mod tests {
     }
 
     #[test]
+    fn an_edit_does_not_turn_ambiguous_feedback_into_consent() {
+        use crate::node::StandKind::{Request, Rule};
+
+        let proposal = "Shall I implement the migration?";
+        for (words, expected, ban) in [
+            ("Good morning.", Request, false),
+            ("Good question. Please wait for review.", Request, false),
+            (
+                "Confirm whether the migration has already run.",
+                Request,
+                false,
+            ),
+            ("Looks good, but do not implement this yet.", Rule, true),
+        ] {
+            let events = vec![
+                assistant(1, "a1", proposal),
+                user(2, "u2", words),
+                assistant(3, "a3", "Implementing it."),
+                edit(4, "migration.rs"),
+            ];
+            let seg = DefaultSegmenter.segment(&events, &CommitmentGate::default_table());
+            let decision = seg
+                .decisions
+                .iter()
+                .find(|d| d.turn_seq == 2)
+                .expect("retain feedback");
+            assert_eq!(decision.node_id.as_str(), "decision:s1:2");
+            assert_eq!(decision.record.fact_status, FactStatus::Observed);
+            assert_eq!(decision.record.epitome, words);
+            let stand = decision.record.stand.as_ref().expect("retain human stand");
+            assert_eq!(stand.words, words);
+            assert_eq!(stand.replying_to.as_deref(), Some(proposal));
+            assert_eq!(stand.kind, expected, "{words}");
+            assert_eq!(decision.record.is_ban, ban, "{words}");
+            assert!(DefaultBinder.bind(&seg).iter().any(|e| {
+                e.from == decision.node_id && e.relation == crate::node::Relation::Produced
+            }));
+        }
+    }
+
+    #[test]
     fn a_short_go_ahead_becomes_the_humans_approval_record() {
         // "ok go" passes no marker gate. It governs the edit, so it is the
         // human's governance record: an approval, carrying what it approved.
