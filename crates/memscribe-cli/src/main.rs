@@ -7,6 +7,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use clap::{Parser, Subcommand};
 use config::Config;
 use memscribe_core::{DefaultPipeline, PreparedNode, Redactor, Sink, SourceKind};
+use memscribe_explorer::{CaptureStore, Explorer};
 use memscribe_io::cursor_store::persistent::SqliteOffsetStore;
 use memscribe_io::discover::find_transcripts;
 use memscribe_io::tailer::LiveTailer;
@@ -119,6 +120,22 @@ enum Command {
         #[arg(long)]
         no_redact: bool,
     },
+    /// Browse a capture store in your web browser.
+    ///
+    /// Serves a read-only explorer over a store `watch` or `git` wrote (SQLite
+    /// or NDJSON): sessions, decisions, conversations and edits, with search.
+    /// New captures show up while it runs.
+    Explore {
+        /// The capture store to open (a `.db` from `--sink sqlite`, or NDJSON).
+        store: PathBuf,
+        /// The address to listen on. Anything but loopback exposes your
+        /// transcripts to the network.
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        /// The port to listen on (0 picks a free one).
+        #[arg(long, default_value_t = 7878)]
+        port: u16,
+    },
 }
 
 fn main() -> Result<()> {
@@ -166,6 +183,7 @@ fn main() -> Result<()> {
             out,
             no_redact,
         } => cmd_git(&repo, &rev, max, &out, no_redact),
+        Command::Explore { store, host, port } => cmd_explore(&store, &host, port),
     }
 }
 
@@ -233,6 +251,22 @@ fn cmd_parse(file: &Path, source: Option<&str>, no_redact: bool) -> Result<()> {
         sink.emit(n)?;
     }
     sink.flush()?;
+    Ok(())
+}
+
+fn cmd_explore(store: &Path, host: &str, port: u16) -> Result<()> {
+    let store = CaptureStore::open(store)?;
+    let explorer = Explorer::bind(store, host, port)?;
+    if !explorer.is_loopback() {
+        eprintln!(
+            "memscribe explore: listening on {host}, so anyone who can reach this machine can read these transcripts"
+        );
+    }
+    eprintln!(
+        "memscribe explore: open {} (Ctrl-C to stop)",
+        explorer.url()
+    );
+    explorer.run();
     Ok(())
 }
 

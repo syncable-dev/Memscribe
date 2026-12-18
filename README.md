@@ -64,6 +64,9 @@ cargo run -p memscribe-cli -- watch --tools claude,codex,gemini --sink sqlite --
 
 # See exactly what the redaction pass would strip from a file
 cargo run -p memscribe-cli -- redact session.jsonl
+
+# Browse what was captured in your web browser
+cargo run -p memscribe-cli -- explore memory.db
 ```
 
 Every tool's transcript normalizes to the **same shape**. Here a Claude Code decision-and-edits session becomes four kinds of node:
@@ -118,6 +121,25 @@ pub trait Sink: Send {
 
 Remove the `memdb` feature and Memscribe is a complete, auditable, local capture tool. See [`crates/memscribe-sink/MEMDB.md`](crates/memscribe-sink/MEMDB.md) for the integration design.
 
+## Explore what was captured
+
+`memscribe explore` opens a store in your browser, so you can read what was captured instead of scrolling NDJSON:
+
+```bash
+memscribe explore memory.db            # a SQLite store from `watch --sink sqlite`
+memscribe explore decisions.ndjson     # or any NDJSON store, e.g. from `memscribe git`
+# → memscribe explore: open http://127.0.0.1:7878 (Ctrl-C to stop)
+```
+
+- **Overview**: totals, decisions over time, where they came from, the most-edited files.
+- **Sessions**: each agent session or mined commit as a timeline of what was said, decided and changed.
+- **Decisions**: filter by bans, rules, requests, approvals or answers, and by origin; open one to see the options weighed, the edits it produced and the words it came from.
+- **Conversations**: the gated spans, with the commitment markers that let them in highlighted.
+- **Edits**: every file touched, and every edit with its diff and the turns behind it.
+- **⌘K** searches all of it.
+
+It only reads, picks up new captures while it runs, and listens on loopback unless you pass `--host`.
+
 ## The output contract
 
 Memscribe only ever emits nodes with `Observed` or `DeterministicallyDerived` fact-status. Anything that would require inference (fine-grained decision typing, statistical ranking) is **flagged for a downstream layer, never guessed.**
@@ -167,6 +189,7 @@ cargo deny check
 | `memscribe verify [--capture <file> --as <tool>]` | Run the conformance summary; `--capture` snapshots a live session into a fixture. |
 | `memscribe redact <file> [--no-content]` | Show what the redaction pass would strip. |
 | `memscribe hook` | The hook handler agents invoke (reads stdin, records, returns immediately). |
+| `memscribe explore <store> [--host …] [--port …]` | Browse a SQLite or NDJSON store in your web browser (read-only, loopback by default). |
 
 Configure per-tool path overrides, a custom commitment-marker table, redaction patterns, and the sink target in `memscribe.toml` — see [`memscribe.example.toml`](memscribe.example.toml).
 
@@ -179,6 +202,7 @@ Configure per-tool path overrides, a custom commitment-marker table, redaction p
 | [`memscribe-io`](crates/memscribe-io) | Sources: file reader, crash-safe offset tailer, live notify watcher, hook handler, OTLP receiver. |
 | [`memscribe-sink`](crates/memscribe-sink) | NDJSON, SQLite, and the feature-gated MemDB sink. |
 | [`memscribe-cli`](crates/memscribe-cli) | The `memscribe` binary. |
+| [`memscribe-explorer`](crates/memscribe-explorer) | The read-only web UI behind `memscribe explore`. |
 | [`memscribe-testkit`](crates/memscribe-testkit) | Golden harness, conformance suite, synthetic generators, invariant checks. |
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the deep dive and [`CONTRIBUTING.md`](CONTRIBUTING.md) to add an adapter.

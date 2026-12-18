@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>Memscribe Explorer</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/app.css">
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="#/" aria-label="Memscribe Explorer home">
+          <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="6" opacity="0.9"/>
+            <line x1="60" y1="29" x2="60" y2="61" stroke="#00D4B8" stroke-width="14" stroke-linecap="round"/>
+            <line x1="53.6" y1="38" x2="66.4" y2="38" stroke="var(--bg-elevated)" stroke-width="3.6"/>
+            <path d="M 52.4 61 L 67.6 61 L 60 90 Z" fill="#00D4B8"/>
+            <line x1="60" y1="69" x2="60" y2="86" stroke="var(--bg-elevated)" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M 41 98 Q 60 93.5 79 98" fill="none" stroke="#00D4B8" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <span class="brand-text"><strong>Memscribe</strong><small>Explorer</small></span>
+        </a>
+        <nav class="nav" id="nav" aria-label="Screens"></nav>
+        <div class="sidebar-foot">
+          <div class="store-card" id="store-card" aria-live="polite"></div>
+          <p class="sidebar-note">Read-only · zero-LLM · local</p>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="search-trigger" id="search-trigger" type="button">
+            <span id="search-icon" class="search-trigger-icon"></span>
+            <span class="search-trigger-text">Search everything…</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <div class="topbar-actions">
+            <button class="new-captures" id="new-captures" type="button" hidden></button>
+            <span class="live-status" id="live-status" role="status"></span>
+            <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+          </div>
+        </header>
+        <main class="view" id="view" tabindex="-1"></main>
+      </div>
+    </div>
+
+    <div class="drawer-scrim" id="drawer-scrim" hidden></div>
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true"></aside>
+    <div class="palette-scrim" id="palette" hidden></div>
+  </body>
+</html>
