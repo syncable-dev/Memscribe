@@ -89,6 +89,13 @@ or adapt to an incompatible event schema independently of the crate version.
   linked to the edit it caused instead of leaving the edit unbound.
 
 ### Fixed
+- **Greetings, questions and holds are no longer recorded as approvals.** "Good
+  morning.", "Confirm whether the migration has already run." or "Looks good,
+  but do not implement this yet." became a human approval when an edit
+  followed. A reply is now read past its first word. A go-ahead that leaves a
+  step out ("yes, but don't push") stays an approval, unless that step was all
+  the agent asked for. A reply that answers the agent's plan links to the edit
+  whatever its label, so a hold the agent ignored stays visible on the edit.
 - **Codex edits from current builds were never recorded.** Current Codex runs
   `apply_patch` inside its `exec` tool and records each applied patch as an
   `event_msg` `item_completed` with a `FileChange` item, not

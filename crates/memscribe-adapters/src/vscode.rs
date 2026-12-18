@@ -602,6 +602,9 @@ fn expand_session(session: &Value, file: &Path, line_no: &mut u64, out: &mut Vec
             asst.insert("ts".into(), Value::Number(ms.into()));
         }
         asst.insert("text".into(), Value::String(text));
+        if let Some(counts) = rq.get("usage").and_then(crate::usage::numeric_fields) {
+            asst.insert("usage".into(), counts);
+        }
         if let Some(model) = &responder {
             asst.insert("model".into(), Value::String(model.clone()));
         }

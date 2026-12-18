@@ -36,6 +36,9 @@ pub mod redact;
 pub mod segmenter;
 pub mod sink;
 pub mod speechact;
+pub mod usage;
+
+pub use usage::UsageObservation;
 
 pub use adapter::{
     DiscoverCfg, ParseCtx, RawRecord, SchemaVariant, StoreReader, TranscriptAdapter,

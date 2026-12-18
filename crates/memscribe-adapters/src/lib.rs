@@ -11,6 +11,7 @@
 //! needs. The [`registry`] assembles the set of enabled adapters.
 #![forbid(unsafe_code)]
 
+pub mod usage;
 pub mod util;
 
 #[cfg(feature = "claude_code")]

@@ -175,6 +175,19 @@ type MessageRow = (
     Option<String>,
 );
 
+// Native Hermes writes epoch seconds as REAL. Older exports use text.
+// A String-only query silently drops all native rows in filter_map below.
+fn sqlite_timestamp(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<Option<String>> {
+    use rusqlite::types::ValueRef;
+    match row.get_ref(index)? {
+        ValueRef::Real(seconds) if seconds.is_finite() => {
+            Ok(Some(format!("{:.0}", seconds * 1000.0)))
+        }
+        ValueRef::Integer(n) => Ok(Some(n.to_string())),
+        _ => row.get(index),
+    }
+}
+
 /// Open Hermes's `state.db` strictly read-only and emit one synthetic
 /// `session_start` + one record per dialogue message (assistant tool calls
 /// joined with their matching `tool`-role result rows), in deterministic
@@ -197,21 +210,63 @@ fn read_native(path: &Path) -> rusqlite::Result<Vec<Value>> {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
+                sqlite_timestamp(row, 2)?,
                 row.get::<_, Option<String>>(3)?,
             ))
         })?
         .filter_map(std::result::Result::ok)
         .collect();
 
+    // Older databases lack some or all of these columns. Only select the
+    // numeric fields present in this store. Never expand session-wide totals
+    // onto individual messages.
+    let columns = conn.prepare("SELECT * FROM sessions LIMIT 0")?;
+    let fields = [
+        "input_tokens",
+        "output_tokens",
+        "cache_read_tokens",
+        "cache_write_tokens",
+        "reasoning_tokens",
+    ]
+    .into_iter()
+    .filter(|key| columns.column_index(key).is_ok())
+    .collect::<Vec<_>>();
+    let mut usage = if fields.is_empty() {
+        None
+    } else {
+        Some(conn.prepare(&format!(
+            "SELECT {} FROM sessions WHERE id = ?1",
+            fields.join(",")
+        ))?)
+    };
     for (session_id, model, started_at, title) in sessions {
-        records.push(json!({
+        let mut header = json!({
             "kind": "session_start",
             "sessionId": session_id,
             "model": model,
             "ts": started_at,
             "title": title,
-        }));
+        });
+        if let Some(stmt) = &mut usage {
+            let counts = stmt.query_row([&session_id], |row| {
+                let mut counts = serde_json::Map::new();
+                for (i, key) in fields.iter().enumerate() {
+                    if let Some(n) = row
+                        .get::<_, i64>(i)
+                        .ok()
+                        .and_then(|v| u64::try_from(v).ok())
+                    {
+                        counts.insert((*key).into(), Value::from(n));
+                    }
+                }
+                Ok(counts)
+            })?;
+            // These columns default to zero even when tracking was disabled.
+            if counts.values().any(|n| n.as_u64().unwrap_or_default() > 0) {
+                header["usage"] = Value::Object(counts);
+            }
+        }
+        records.push(header);
 
         let mut msg_stmt = conn.prepare(
             "SELECT id, role, content, tool_call_id, tool_calls, timestamp \
@@ -225,7 +280,7 @@ fn read_native(path: &Path) -> rusqlite::Result<Vec<Value>> {
                     row.get(2)?,
                     row.get(3)?,
                     row.get(4)?,
-                    row.get(5)?,
+                    sqlite_timestamp(row, 5)?,
                 ))
             })?
             .filter_map(std::result::Result::ok)
@@ -490,8 +545,13 @@ mod tests {
         evs.iter().map(|e| e.kind.tag()).collect()
     }
 
+    // The override test and both default-path tests share process state.
+    static HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn discover_prefers_hermes_home_env_over_default() {
+        let _guard = HOME_LOCK.lock().unwrap();
+        let previous = std::env::var_os("HERMES_HOME");
         let tmp = tempfile::tempdir().unwrap();
         let custom = tmp.path().join("custom-hermes-home");
         std::fs::create_dir_all(&custom).unwrap();
@@ -503,7 +563,11 @@ mod tests {
             ..Default::default()
         };
         let handles = HermesAdapter.discover(&cfg);
-        std::env::remove_var("HERMES_HOME");
+        if let Some(home) = previous {
+            std::env::set_var("HERMES_HOME", home);
+        } else {
+            std::env::remove_var("HERMES_HOME");
+        }
 
         assert_eq!(handles.len(), 1);
         assert_eq!(handles[0].path, custom.join("state.db"));
@@ -511,6 +575,7 @@ mod tests {
 
     #[test]
     fn discover_finds_windows_localappdata_not_dot_hermes() {
+        let _guard = HOME_LOCK.lock().unwrap();
         // Hermes's own source resolves Windows to %LOCALAPPDATA%\hermes, NOT
         // ~/.hermes — a real trap for a naive home_dir().join(".hermes").
         let tmp = tempfile::tempdir().unwrap();
@@ -529,6 +594,7 @@ mod tests {
 
     #[test]
     fn discover_finds_macos_linux_dot_hermes() {
+        let _guard = HOME_LOCK.lock().unwrap();
         let tmp = tempfile::tempdir().unwrap();
         let db = tmp.path().join(".hermes/state.db");
         std::fs::create_dir_all(db.parent().unwrap()).unwrap();

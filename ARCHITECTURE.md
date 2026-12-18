@@ -16,6 +16,10 @@ nothing else in the workspace. Memscribe never calls upward.
 
 ## The pipeline
 
+The optional [usage observation contract](crates/memscribe-core/contracts/usage/v1/README.md)
+projects local numeric evidence from capture events before decision filtering.
+It is versioned independently of the prepared-node pipeline.
+
 A single, linear, deterministic pipeline. Each stage is a trait, so it can be
 tested in isolation and swapped. Everything between **Source** and **Sink** is a
 pure, synchronous function of the event stream.
