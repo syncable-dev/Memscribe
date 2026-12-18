@@ -217,9 +217,11 @@ pub fn human_turn(
         (w.clone(), w, String::new())
     };
     let norm = normalize_ws(&own);
-    let approval = !dialog && is_approval(&norm);
+    let approval = !dialog && is_approval(&norm) && !refuses_the_step_asked(&norm, last_agent);
     let mut link_text = link_text;
-    if approval && own.chars().count() < APPROVAL_CARRY_CHARS {
+    // Whatever the label, a reply to the proposal is about the proposal's
+    // words: "ok, but not yet" must still link to an edit made against it.
+    if !dialog && opens_with_assent(&norm) && own.chars().count() < APPROVAL_CARRY_CHARS {
         if let Some(prop) = last_agent {
             link_text.push('\n');
             link_text.push_str(tail_chars(prop, APPROVAL_PROPOSAL_CHARS));
@@ -657,21 +659,32 @@ static IMPERATIVE: Rx = Rx::new(
 static FILLER: Rx =
     Rx::new(r"(?i)^\W*((well+|wait|ok(ay)?|hmm+|so|but|and|also|hold on|btw)\b[\s,.!]*)+");
 static APPROVE: Rx = Rx::new(
-    r"(?i)^\W*(yes|yeah|yep|yup|ok|okay|sure|go ahead|go for it|go on|do it|do that|do so|sounds good|looks good|lgtm|approved?|perfect|great|good to go|good,? go ahead|correct|exactly|right|please do|proceed|continue|ship it|agreed?|fine|ja|jep|option \w+|[1-9a-d]\)?)\b",
+    r"(?i)^\W*(yes|yeah|yep|yup|ok|okay|sure|go ahead|go for it|go on|do it|do that|do so|sounds good|looks good|lgtm|approved?|perfect|great|good to go|correct|exactly|right|please do|proceed|continue|ship it|agreed?|fine|ja|jep|option \w+|[1-9a-d]\)?)\b",
 );
 static APPROVE_WORD: Rx = Rx::new(r"(?i)^\W*(accept|approved?|i approve|confirmed)\b");
 // Bare assent is different from a greeting or an instruction to confirm a fact.
 static ASSENT: Rx = Rx::new(r"(?i)^\W*(good|confirm)[.!]*$");
+// "Good, do it", "Confirm. Go ahead": the words after the opener give the go-ahead.
+static ASSENT_GO: Rx = Rx::new(
+    r"(?i)^\W*(good( (idea|plan|point|call|catch))?|confirm)\W+(go ahead|go for it|go on|do it|do that|do so|please do|proceed|continue|ship it)\b",
+);
 static RULE: Rx = Rx::new(
     r"(?i)(from now on|going forward|from here on|as a rule|fremover|fra nu af|(never|aldrig) (again |ever )?(use|add|touch|change|edit|commit|push|delete|remove|call|run|write|import|merge|deploy|bump|skip|disable|bruge?|tilføje?|ændre?|slette?)|(always|altid) (use|add|run|check|keep|write|make|call|ask|commit|test|verify|bruge?|kør|tjek)|don'?t ever|do not ever|must (always|never))",
 );
 // Distinguish a hold on proceeding from rejection of an alternative
-// ("Agreed, do not add X. Wire up Y.").
+// ("Agreed, do not add X. Wire up Y."), and from a limit on it ("yes, but
+// don't push": see `LIMIT`).
 static HOLD: Rx = Rx::new(concat!(
     r"(?i)\b(not yet|hold off|hold on|please wait|wait for review)\b",
     r"|(?:[,.!;:—-] *|\bbut )(wait|stop|pause)\b",
-    r"|\b(do not|don['’]?t) (implement|proceed|start|continue|go ahead|do (it|that)|ship|merge|deploy|commit|push)\b",
+    r"|\b(do not|don['’]?t) (implement|proceed|start|continue|go ahead|do (it|that)|ship)\b",
 ));
+/// A step the go-ahead leaves out: "yes, but don't push". The work is approved.
+static LIMIT: Rx = Rx::new(r"(?i)\b(?:do not|don['’]?t) (push|commit|deploy|merge)\b");
+/// A question that asks only for such a step: "Shall I push it?".
+static ASKS_STEP: Rx = Rx::new(
+    r"(?i)\b(?:(?:shall|should|can|may|could) i|want me to|ok(?:ay)? to|ready to)(?: now)? (push|commit|deploy|merge)\b",
+);
 
 /// A status ping, on whitespace-normalized words.
 fn is_status(w: &str) -> bool {
@@ -789,12 +802,40 @@ fn is_rule(w: &str) -> bool {
     !w.is_empty() && (RULE.get().is_match(w) || crate::polarity::analyze_polarity(w).is_ban)
 }
 
-/// A go-ahead: "yes", "ok go ahead", "approved".
-fn is_approval(w: &str) -> bool {
-    let affirmative = APPROVE_WORD.get().is_match(w)
+/// A reply that opens by accepting the proposal, even when it then holds it
+/// back: "yes", "good, do it", "looks good, but not yet".
+fn opens_with_assent(w: &str) -> bool {
+    APPROVE_WORD.get().is_match(w)
         || ASSENT.get().is_match(w)
-        || (APPROVE.get().is_match(w) && w.chars().count() <= 240);
-    affirmative && !w.ends_with('?') && !HOLD.get().is_match(w)
+        || (w.chars().count() <= 240 && (APPROVE.get().is_match(w) || ASSENT_GO.get().is_match(w)))
+}
+
+/// A go-ahead: "yes", "ok go ahead", "approved", "yes, but don't push".
+fn is_approval(w: &str) -> bool {
+    opens_with_assent(w) && !w.ends_with('?') && !HOLD.get().is_match(w)
+}
+
+/// Whether the reply rules out the one step the agent asked for: "Shall I push
+/// it?" answered "looks good, but don't push". That limit leaves nothing
+/// approved.
+fn refuses_the_step_asked(w: &str, last_agent: Option<&str>) -> bool {
+    let Some(limit) = LIMIT.get().captures(w) else {
+        return false;
+    };
+    let asked = normalize_ws(tail_chars(
+        last_agent.unwrap_or_default(),
+        APPROVAL_PROPOSAL_CHARS,
+    ));
+    let mut questions = split_sentences(&asked)
+        .into_iter()
+        .filter(|q| q.trim_end().ends_with('?'));
+    match (questions.next(), questions.next()) {
+        (Some(only), None) => ASKS_STEP
+            .get()
+            .captures(only)
+            .is_some_and(|step| step[1].eq_ignore_ascii_case(&limit[1])),
+        _ => false,
+    }
 }
 
 /// The human's words in a typed turn the way the research rule read them:
@@ -1310,6 +1351,56 @@ mod tests {
                     assert_eq!(stand.words, words);
                 }
             }
+        }
+    }
+
+    /// A typed reply to the agent's `proposal`.
+    fn reply(words: &str, proposal: &str) -> LinkTurn {
+        let words_of = Some(words.to_string());
+        human_turn("s", 2, ts(2), words, words_of, &[], Some(proposal)).unwrap()
+    }
+
+    #[test]
+    fn a_step_left_out_limits_an_approval_unless_it_was_the_whole_question() {
+        let plan = "Batch the importer. Shall I implement it and open a pull request?";
+        for (words, proposal, approved) in [
+            ("yes, but don't push", plan, true),
+            ("Go ahead but do not commit.", plan, true),
+            ("Approved, don’t merge yet.", plan, true),
+            ("ok, do not deploy", plan, true),
+            ("yes, but don't push", "Shall I push the branch?", false),
+            (
+                "Looks good, but do not merge.",
+                "Tests pass. OK to merge?",
+                false,
+            ),
+            // Another question was open, or another step was asked for.
+            ("yes, but don't push", "Fix it? Should I push it too?", true),
+            ("yes, but don't push", "Shall I commit it?", true),
+        ] {
+            let kind = reply(words, proposal).stand.unwrap().kind;
+            assert_eq!(
+                kind == StandKind::Approval,
+                approved,
+                "{words} <- {proposal}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_reply_to_the_proposal_carries_it_whatever_its_label() {
+        let proposal = "Shall I drop the legacy importer?";
+        for (words, carries) in [
+            ("good, do it", true),
+            ("Looks good, but do not implement this yet.", true),
+            ("ok, please wait", true),
+            ("Good morning.", false),
+            ("Confirm whether the migration has already run.", false),
+        ] {
+            let carried = reply(words, proposal)
+                .link_tokens
+                .contains(&"importer".to_string());
+            assert_eq!(carried, carries, "{words}");
         }
     }
 

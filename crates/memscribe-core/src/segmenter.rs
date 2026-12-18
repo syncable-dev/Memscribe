@@ -1877,6 +1877,95 @@ mod tests {
         }
     }
 
+    /// The decision of the human turn the edit links to, after a
+    /// `request`, the agent's plan, and the human's `reply`.
+    fn governing_human_turn(request: &str, reply: &str) -> DecisionCandidate {
+        let plan = "Plan: batch the legacy importer, checkpoint the cursor offset after \
+                    each batch, retry with backoff, and write rejected rows to \
+                    quarantine_invoices. Shall I implement it?";
+        let mut diff = Diff::for_path("src/legacy/importer.rs");
+        diff.old = Some("for row in legacy_rows { import_invoice(row); }".into());
+        diff.new = Some(
+            "for batch in legacy_rows.chunks(BATCH) { retry_with_backoff(|| \
+             import_batch(batch)); checkpoint_cursor(offset); quarantine_invoices(rejected); }"
+                .into(),
+        );
+        let events = vec![
+            user(1, "u1", request),
+            assistant(2, "a2", plan),
+            user(3, "u3", reply),
+            assistant(4, "a4", "Implementing the importer change."),
+            ev(
+                5,
+                "edit-5",
+                EventKind::FileEdit {
+                    call_id: None,
+                    diff,
+                },
+            ),
+        ];
+        let seg = DefaultSegmenter.segment(&events, &CommitmentGate::default_table());
+        let edges = DefaultBinder.bind(&seg);
+        let mut linked = seg.decisions.iter().filter(|d| {
+            d.record.stand.is_some()
+                && edges
+                    .iter()
+                    .any(|e| e.from == d.node_id && e.relation == crate::node::Relation::Produced)
+        });
+        let governing = linked.next().expect("the edit links to a human turn");
+        assert!(linked.next().is_none(), "one human turn governs: {reply}");
+        governing.clone()
+    }
+
+    #[test]
+    fn a_reply_to_the_plan_keeps_its_record_and_its_edit_after_a_detailed_request() {
+        use crate::node::StandKind::{Approval, Request, Rule};
+
+        let brief = "Have a look at the importer.";
+        // Shares far more words with the edit than any short reply does.
+        let detailed = "The legacy importer reads every invoice row twice. I want the \
+                        importer to batch invoice rows, checkpoint the cursor offset, retry \
+                        failed batches with backoff, and write rejected rows into \
+                        quarantine_invoices so finance can inspect them.";
+        for (reply, kind, ban) in [
+            ("yes", Approval, false),
+            ("ok go ahead", Approval, false),
+            ("good, do it", Approval, false),
+            ("Good, ship it.", Approval, false),
+            ("good idea, do that", Approval, false),
+            ("confirm, go ahead", Approval, false),
+            ("yes, but don't push", Approval, false),
+            ("go ahead but do not commit", Approval, false),
+            (
+                "yes, but do not add a cache, and don't push",
+                Approval,
+                true,
+            ),
+            ("yes, stop the old server first", Request, false),
+            ("ok, wait for CI then merge", Request, false),
+            ("Looks good, but do not implement this yet.", Rule, true),
+        ] {
+            for request in [brief, detailed] {
+                let d = governing_human_turn(request, reply);
+                assert_eq!(d.turn_seq, 3, "{reply}");
+                let stand = d.record.stand.expect("a stand");
+                assert_eq!(stand.kind, kind, "{reply}");
+                assert_eq!(stand.words, reply);
+                assert!(stand.replying_to.is_some_and(|p| p.starts_with("Plan:")));
+                assert_eq!(d.record.is_ban, ban, "{reply}");
+            }
+        }
+        // Not an answer to the plan: no approval, and after a detailed request
+        // the edit belongs to that request.
+        for reply in ["Good morning.", "good point, use redis"] {
+            for (request, turn) in [(brief, 3), (detailed, 1)] {
+                let d = governing_human_turn(request, reply);
+                assert_eq!(d.turn_seq, turn, "{reply}");
+                assert_eq!(d.record.stand.expect("a stand").kind, Request, "{reply}");
+            }
+        }
+    }
+
     #[test]
     fn a_short_go_ahead_becomes_the_humans_approval_record() {
         // "ok go" passes no marker gate. It governs the edit, so it is the
